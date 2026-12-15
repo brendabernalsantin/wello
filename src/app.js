@@ -1,7 +1,7 @@
 import {icons} from 'lucide';
 import * as core from './core.js';
 import {renderHabits,registerHabits,toggleHabit} from './modules/habits.js';
-import {getHomeHabits} from './modules/home.js';
+import {getHomeHabits,getHomeToday,getHomeUpcoming,getHomeShopping} from './modules/home.js';
 import {renderCalendar,registerCalendar,deriveEvents,downloadFile,eventColors} from './modules/calendar.js';
 import {renderGym,registerGym} from './modules/gym.js';
 import {renderPets,registerPets} from './modules/pets.js';
@@ -58,41 +58,47 @@ function confirm(message,callback){modal('¿Confirmamos?',`<p>${core.esc(message
 const ctx={state:()=>state,home:()=>state.households.find(h=>h.id===state.activeHousehold)||state.households[0],view,today:core.today,id:core.uid,esc:core.esc,prettyDate:d=>d?core.dateObject(d).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):'Sin fecha',money:n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n),img,icon,field,select,btn,empty,save,render,toast,navigate,modal,closeModal,confirm,action:(name,fn)=>actions.set(name,fn),change:(name,fn)=>changes.set(name,fn)};
 ctx.readLocalState=()=>{try{return JSON.parse(JSON.stringify(core.loadState(localStorage,'local')));}catch{return JSON.parse(JSON.stringify(core.initialState()));}};
 registerGym(ctx);registerHabits(ctx);registerPets(ctx);registerFoods(ctx);registerCalendar(ctx);registerHouseholds(ctx);
+function homeEventRow(e,label){return `<button type="button" class="list-row home-event" data-action="home-event" data-id="${core.esc(e.id)}"><span class="upcoming-date" style="background:${eventColors(e).soft}">${label}</span><span><strong>${core.esc(e.title)}</strong><span class="small muted">${core.esc(e.time||'Todo el día')}${e.note?' · '+core.esc(e.note):''}</span></span>${icon('chevron-right',18)}</button>`;}
+function dateLabel(date){return `${Number(date.slice(-2))}<small>${core.dateObject(date).toLocaleDateString('es-MX',{month:'short'})}</small>`;}
 function homePage(){
   const date=core.today();
   const habits=getHomeHabits(state,date);
-  const events=deriveEvents(state,date,core.addDays(date,14)).filter(e=>['mascotas','citas'].includes(e.type)).slice(0,4);
-  const cards=[
-    {route:'habitos',title:'Mis hábitos',text:'Pequeños pasos, a mi ritmo',asset:'seed',color:'pink'},
-    {route:'mascotas',title:'Mis mascotas',text:'Cuidar de quienes me cuidan',asset:'dog',color:'yellow'},
-    {route:'alimentos',title:'Mis alimentos',text:'Del refri a la lista del súper',asset:'food',color:'aqua'},
-    {route:'gym',title:'Mi gym',text:'Mi fuerza a través del tiempo',asset:'gym',color:'lavender'}
-  ];
+  const todayItems=getHomeToday(state,date);
+  const upcomingItems=getHomeUpcoming(state,date);
+  view.homeEvents=[...todayItems,...upcomingItems];
+  const shopping=getHomeShopping(state);
   const habitRows=habits.map(h=>{
     const progress=core.habitProgress(h,date);
     return `<div class="compact-habit"><span>${core.esc(h.name)}</span><button type="button" class="daily-check ${progress.done?'done':''}" data-action="home-habit" data-id="${h.id}" aria-label="${h.type==='quantity'?'Registrar cantidad de':'Marcar o desmarcar'} ${core.esc(h.name)}" aria-pressed="${progress.done}">${icon('check',17)}</button></div>`;
   }).join('');
   const emptyHabits=`<div class="home-empty-habit"><span class="small muted">Un hábito chiquito puede cambiar tu día.</span><h3>Tu primer paso empieza aquí.</h3><p>Leer, tomar agua, salir a caminar.<br>Tú eliges qué y cuándo.</p>${btn('Crear un hábito','habit-new','','secondary')}${img('seed')}</div>`;
-  const upcoming=events.length?events.map(e=>`<div class="list-row"><span class="upcoming-date" style="background:${eventColors(e).soft}">${Number(e.date.slice(-2))}<small>${core.dateObject(e.date).toLocaleDateString('es-MX',{month:'short'})}</small></span><span><strong>${core.esc(e.title)}</strong><span class="small muted">${core.esc(e.time||'Todo el día')}</span></span></div>`).join(''):`<div class="calm-space">${icon('calendar-heart',40)}<h3>Espacio para lo que importa.</h3><p>Agrega tus citas y los próximos<br>cuidados de tus mascotas.</p>${btn('Ver mi calendario','nav','data-route="calendario"','ghost')}</div>`;
+  const todayRows=todayItems.length?todayItems.map(e=>homeEventRow(e,e.when)).join(''):`<p class="small muted home-today-empty">Nada pendiente de citas ni mascotas para hoy y mañana.</p>`;
+  const shoppingText=!shopping.pending?'Sin pendientes':`${shopping.pending} ${shopping.pending===1?'pendiente':'pendientes'}${shopping.subtotal!=null?' · aprox. '+ctx.money(shopping.subtotal):''}${shopping.unpriced&&shopping.subtotal!=null?` + ${shopping.unpriced} sin precio`:''}`;
+  const upcoming=upcomingItems.length?upcomingItems.map(e=>homeEventRow(e,dateLabel(e.date))).join(''):`<div class="calm-space">${icon('calendar-heart',40)}<h3>Espacio para lo que importa.</h3><p>Agrega tus citas y los próximos<br>cuidados de tus mascotas.</p>${btn('Ver mi calendario','nav','data-route="calendario"','ghost')}</div>`;
   return `
     <div class="page-heading home-heading">
       <div><h1>Qué bueno tenerte aquí.</h1><p>Hoy también es un buen día para cuidarte.</p></div>
       <span class="date-badge">${icon('calendar-days',18)}${new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long'})}</span>
     </div>
-    <section class="welcome-card">
+    <section class="home-today" aria-labelledby="home-today-title">
+      <div class="section-head"><h2 id="home-today-title">Hoy</h2></div>
+      <div class="home-bottom">
+        <section class="panel home-habits">
+          <div class="section-head"><h2>Hábitos de hoy</h2></div>
+          <div class="home-habits-list">${habitRows||emptyHabits}</div>
+          <div class="home-habits-footer">${btn('Ver todos mis hábitos '+icon('arrow-up-right',16),'nav','data-route="habitos"','secondary')}</div>
+        </section>
+        <div class="home-today-side">
+          <section class="panel home-agenda"><div class="section-head"><h2>Hoy y mañana</h2><button class="text-link" data-action="nav" data-route="calendario" aria-label="Abrir calendario">${icon('arrow-up-right',18)}</button></div>${todayRows}</section>
+          <button type="button" class="home-shopping aqua" data-action="home-shopping"><span class="home-shopping-icon">${icon('shopping-cart',22)}</span><span><strong>Súper</strong><span class="small">${core.esc(shoppingText)}</span></span>${icon('chevron-right',18)}</button>
+        </div>
+      </div>
+    </section>
+    <section class="welcome-card compact">
       <div class="welcome-text"><span class="pill">Tu bienestar, a tu ritmo</span><h2>Un poquito para ti.<br>Un poquito para tu hogar.</h2>${btn('¿Cómo me siento hoy? '+icon('arrow-up-right',17),'mood-open','','dark')}</div>
       <div class="welcome-art">${img('meditation')}</div>
     </section>
-    <div class="section-head"><h2>Mi pequeño mundo</h2></div>
-    <div class="module-cards">${cards.map(c=>`<button class="module-card ${c.color}" data-action="nav" data-route="${c.route}"><div class="module-icon">${img(c.asset)}</div><h3>${c.title}</h3><div class="row between"><span>${c.text}</span>${icon('arrow-right',20)}</div></button>`).join('')}</div>
-    <div class="home-bottom">
-      <section class="panel home-habits">
-        <div class="section-head"><h2>Hábitos de hoy</h2></div>
-        <div class="home-habits-list">${habitRows||emptyHabits}</div>
-        <div class="home-habits-footer">${btn('Ver todos mis hábitos '+icon('arrow-up-right',16),'nav','data-route="habitos"','secondary')}</div>
-      </section>
-      <section class="panel upcoming"><div class="section-head"><h2>Lo que viene</h2><button class="text-link" data-action="nav" data-route="calendario" aria-label="Abrir calendario">${icon('arrow-up-right',18)}</button></div>${upcoming}</section>
-    </div>
+    <section class="panel upcoming home-upcoming"><div class="section-head"><h2>Lo que viene</h2><button class="text-link" data-action="nav" data-route="calendario" aria-label="Abrir calendario">${icon('arrow-up-right',18)}</button></div>${upcoming}</section>
     <div class="gentle-note">${icon('heart',16)} A veces cuidarte es hacer menos, pero con más cariño.</div>`;
 }
 function dataPage(){return `${dataCloudPanel()}<div class="page-heading"><div><span class="eyebrow">TÚ DECIDES QUÉ GUARDAR</span><h1>Mis datos</h1><p>Una copia de lo que has construido, siempre a mano.</p></div></div><div class="note"><span>${icon('shield-check',23)}</span><span>${cloudAuthenticated()?'Este navegador conserva una copia de tu cuenta. Tus registros personales y los hogares compartidos se sincronizan con Supabase; los hogares que aún no compartes permanecen locales. Revisa el estado de sincronización y conserva tus respaldos.':'Guardado local en este navegador. Haz copias con frecuencia. Cambiar de navegador, borrar sus datos o mover el HTML puede cambiar el almacenamiento disponible.'}</span></div><div class="grid-two"><section class="panel"><span class="large-icon lavender">${icon('dumbbell',32)}</span><h2>Mi entrenamiento</h2><p class="muted">Rutinas, cargas por serie y observaciones. Sin mezclarlo con los datos del hogar.</p>${btn('Exportar Gym','data-export','data-type="gym"','secondary')}</section><section class="panel"><span class="large-icon mint">${icon('house',32)}</span><h2>${core.esc(ctx.home().name)}</h2><p class="muted">Mascotas, inventario, súper, compras y hábitos familiares de este hogar.</p>${btn('Exportar hogar','data-export','data-type="home"','secondary')}</section></div><section class="panel"><div class="section-head"><h2>Importar una copia</h2><span class="pill">Sin sobrescribir duplicados</span></div><p class="muted">Elige un archivo JSON y revisa lo que se añadirá antes de confirmar. Las copias anteriores forma-gym-v1 y forma-home-v1 tienen compatibilidad estructural; los formatos originales no estaban disponibles para comprobarla por completo.</p><label class="file-picker">${icon('upload',22)}<span>Seleccionar archivo JSON</span><input type="file" accept="application/json,.json" id="backup-file" aria-label="Importar copia JSON"></label><p class="small muted">Hogar de destino para copias de hogar: <strong>${core.esc(ctx.home().name)}</strong>. Si vas a cambiarlo, hazlo antes de importar.</p></section><section class="panel"><h2>Mis cargas históricas</h2><p class="muted">Las cargas verificadas se entregan en un JSON privado separado. No están precargadas ni incluidas en la app pública. Para incorporarlas a tu espacio personal, selecciona ese archivo arriba y revisa las observaciones.</p><p class="small muted">Cuando la fuente no confirma series o repeticiones, se conservan como observaciones. Los pesos en discos no se convierten en peso total de barra.</p></section><section class="panel"><div class="section-head"><h2>Una copia completa</h2>${btn('Exportar todo Wello','data-export','data-type="all"','secondary')}</div><p class="small muted">Incluye tus registros personales, todos los hogares locales y las notas de mood. Es un archivo privado: no lo subas a un repositorio público.</p></section><section class="panel"><h2>Acceso rápido al súper</h2><p class="muted">Programa tu tarjeta NFC con la URL HTTPS y el fragmento #super?accion=agregar. La tarjeta abre un formulario; nunca crea compras sola.</p><div class="row wrap">${btn('Probar el acceso directo','nfc-test','','secondary')}${btn('Copiar enlace HTTPS','nfc-copy','','ghost')}</div><p class="small muted">El iPhone abre registros URL/NDEF. La web no necesita leer la tarjeta. El hardware físico no se ha probado.</p></section><section class="panel credits"><h2>Acerca de Wello</h2><p class="small muted">Iconos ilustrados aportados por ti de <a href="https://icons8.com" target="_blank" rel="noopener noreferrer">Icons8</a>; caritas recortadas de tu referencia. Ilustraciones 3D de referencia aportadas por ti (IconScout y Healthy Life). Verifica sus licencias antes de una distribución comercial. Iconos de interfaz Lucide (ISC). Wello no ofrece indicaciones médicas: registra la información que tú capturas.</p></section>`;}
@@ -107,6 +113,8 @@ function render(){
 }
 function switchHome(id){if(!state.households.some(h=>h.id===id))return;const previous=state.activeHousehold;state.activeHousehold=id;if(!save()){state.activeHousehold=previous;render();return false;}delete view.petId;delete view.selectedPet;render();toast('Ahora estás en '+ctx.home().name);}
 ctx.action('nav',d=>navigate(d.route));ctx.action('modal-close',closeModal);ctx.action('home-habit',d=>toggleHabit(ctx,d.id));
+ctx.action('home-shopping',()=>{view.foodTab='shopping';navigate('alimentos');});
+ctx.action('home-event',d=>{const e=(view.homeEvents||[]).find(x=>x.id===d.id);if(!e)return;if(e.source==='care'){view.petId=e.sourceId;navigate('mascotas');return;}view.calendarEvents=view.homeEvents;actions.get('calendar-event')?.({id:e.id});});
 ctx.action('home-new',()=>modal('Un nuevo hogar',field('Nombre','name','','text','required maxlength="80" placeholder="Casa, departamento, familia…"'),d=>{const name=d.name.trim();if(!name)return false;const h=core.newHome(name);const previous=state.activeHousehold;state.households.push(h);state.activeHousehold=h.id;if(!save()){state.households=state.households.filter(x=>x.id!==h.id);state.activeHousehold=previous;return false;}render();}));
 ctx.action('home-switch',d=>switchHome(d.id));ctx.action('home-rename',d=>{const h=state.households.find(x=>x.id===d.id);modal('¿Cómo llamamos a este hogar?',field('Nombre','name',h.name,'text','required maxlength="80"'),v=>{if(!v.name.trim())return false;const previous=h.name;h.name=v.name.trim();if(!save()){h.name=previous;return false;}render();});});
 ctx.action('data-export',d=>{let data,format;if(d.type==='gym'){format='wello-gym-v1';data={sessions:state.personal.sessions};}else if(d.type==='home'){format='wello-home-v1';data=ctx.home();}else{format='wello-backup-v3';data=state;}downloadFile(`Wello-${d.type}-${core.today()}.json`,JSON.stringify({format,exportedAt:new Date().toISOString(),data},null,2));toast('Tu copia privada está lista.');});

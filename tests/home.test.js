@@ -54,3 +54,43 @@ test('Inicio combina hábitos personales y del hogar activo pero no los de otro 
   state.households.push({ ...structuredClone(state.households[0]), id: 'otro-hogar', name: 'Otra casa', habits: [habit('otro')] });
   assert.deepEqual(ids(getHomeHabits(state, DATE)), ['personal', 'familia']);
 });
+
+import { getHomeToday, getHomeUpcoming, getHomeShopping, HOME_UPCOMING_LIMIT } from '../src/modules/home.js';
+
+function homeWith(state) { return state.households.find(h => h.id === state.activeHousehold) || state.households[0]; }
+
+test('Hoy muestra citas y cuidados de mascotas de hoy y mañana, sin hábitos ni pendientes ya hechos', () => {
+  const state = sample();
+  state.personal.appointments = [
+    { id: 'a1', title: 'Dentista', date: DATE, time: '10:00', allDay: false },
+    { id: 'a2', title: 'Junta', date: '2026-11-13', allDay: true },
+    { id: 'a3', title: 'Lejos', date: '2026-11-20', allDay: true },
+  ];
+  const home = homeWith(state);
+  home.pets = [{ id: 'p1', name: 'Luna', needsCare: true, activities: [
+    { id: 'v1', type: 'bath', title: 'Baño', date: '2026-11-13' },
+    { id: 'v2', type: 'bath', title: 'Baño', date: DATE, done: true },
+  ] }];
+  const items = getHomeToday(state, DATE);
+  assert.deepEqual(items.map(i => i.id), ['care:p1', 'a1', 'a2', 'pet:p1:v1']);
+  assert.deepEqual(items.map(i => i.when), ['Hoy', 'Hoy', 'Mañana', 'Mañana']);
+  assert.ok(items.every(i => i.type !== 'habitos'));
+});
+
+test('Lo que viene empieza pasado mañana, llega a 14 días y no repite lo de Hoy', () => {
+  const state = sample();
+  state.personal.appointments = ['2026-11-13', '2026-11-14', '2026-11-26', '2026-11-27']
+    .map((date, i) => ({ id: `a${i}`, title: `Cita ${i}`, date, allDay: true }));
+  assert.deepEqual(getHomeUpcoming(state, DATE).map(e => e.id), ['a1', 'a2']);
+  state.personal.appointments = Array.from({ length: 6 }, (_, i) => ({ id: `b${i}`, title: 'x', date: '2026-11-15', allDay: true }));
+  assert.equal(getHomeUpcoming(state, DATE).length, HOME_UPCOMING_LIMIT);
+});
+
+test('el resumen del súper usa la misma estimación de Alimentos', () => {
+  const state = sample();
+  const home = homeWith(state);
+  assert.deepEqual(getHomeShopping(state), { pending: 0, subtotal: null, unpriced: 0 });
+  home.shopping = [{ id: 's1', name: 'Leche', quantity: 3, unit: 'pieza' }, { id: 's2', name: 'Pan', quantity: 1, unit: 'pieza' }];
+  home.purchases = [{ id: 'c1', date: '2026-11-01', lines: [{ id: 'l1', name: 'Leche', quantity: 2, unit: 'pieza', amount: 50 }] }];
+  assert.deepEqual(getHomeShopping(state), { pending: 2, subtotal: 75, unpriced: 1 });
+});
