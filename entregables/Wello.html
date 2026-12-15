@@ -38,6 +38,9 @@
 /* Inicio: acceso a los demás hábitos debajo de la lista compacta. */
 .home-habits-footer{margin-top:16px;padding-top:12px;border-top:1px solid #EFF1F1}
 .home-habits-footer .btn{width:100%}
+/* Inicio · bloque Hoy (revisión dic 2026) */
+.home-today .home-bottom{margin-top:0}.home-today-side{display:flex;flex-direction:column;gap:16px;min-width:0}.home-today-side .panel+.panel{margin-top:0}.home-event{padding:12px 0}.home-event>span:nth-child(2){flex:1}.home-agenda .upcoming-date{font-size:11px;min-width:62px;padding:8px 6px}.home-today-empty{padding:4px 0}.home-shopping{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px 20px;border-radius:20px;color:#1E5A70}.home-shopping>span:nth-child(2){flex:1;display:flex;flex-direction:column}.home-shopping strong{font-size:16px}.home-shopping-icon{display:flex;width:42px;height:42px;border-radius:13px;background:#fff;align-items:center;justify-content:center}.welcome-card.compact{min-height:200px;margin-top:26px;padding-top:24px;padding-bottom:24px}.welcome-card.compact .welcome-art img{width:180px}.home-upcoming{margin-top:22px}
+@media(max-width:600px){.welcome-card.compact{min-height:230px}.welcome-card.compact .welcome-art{height:130px;width:130px}.welcome-card.compact .welcome-art img{width:130px}.home-shopping{padding:16px}}
 
 /* Hábitos v2: una lista ligera, con el registro al frente y sin tarjetas amplias. */
 .habit-list {
@@ -24222,12 +24225,6 @@
     ctx2.action("mood-open", (data) => openMood(ctx2, moodActionDate(ctx2, data)));
   }
 
-  // src/modules/home.js
-  var HOME_HABIT_LIMIT = 4;
-  function getHomeHabits(state2, date) {
-    return visibleHabits(state2).filter((habit) => scheduled(habit, date)).map((habit, index) => ({ habit, index, done: habitProgress(habit, date).done })).sort((left, right) => Number(left.done) - Number(right.done) || left.index - right.index).slice(0, HOME_HABIT_LIMIT).map((item) => item.habit);
-  }
-
   // src/modules/pets.js
   var PET_ACTIVITY_TYPES = [
     ["vaccine", "Vacuna"],
@@ -25401,677 +25398,6 @@
     });
   }
 
-  // src/plan.js
-  var entry = (id, group, name, reps) => ({
-    id,
-    group,
-    name,
-    sets: reps.length,
-    reps: [...reps],
-    targets: [...reps]
-  });
-  var ROUTINES = [
-    {
-      id: "d1",
-      name: "D\xEDa 1",
-      title: "Gl\xFAteo, isquios y cu\xE1driceps",
-      exercises: [
-        entry("d1-sentadilla", "Tren inferior", "Sentadilla libre con barra", [10, 10, 10]),
-        entry("d1-desplante", "Tren inferior", "Desplante en reversa con mancuernas", [12, 12, 12]),
-        entry("d1-peso", "Tren inferior", "Peso muerto con barra", [10, 10, 10, 10]),
-        entry("d1-hip", "Tren inferior", "Hip thrust con barra", [10, 10, 10, 10]),
-        entry("d1-femoral", "Tren inferior", "Femoral acostada en m\xE1quina a dos piernas", [12, 12, 12, 12]),
-        entry("d1-prensa", "Tren inferior", "Prensa 45\xB0", [6, 8, 10, 12]),
-        entry("d1-patada", "Tren inferior", "Patada para gl\xFAteo en polea", [10, 10, 10, 10]),
-        entry("d1-costurera", "Pantorrilla", "Costurera", [15, 15, 15, 15])
-      ]
-    },
-    {
-      id: "d2",
-      name: "D\xEDa 2",
-      title: "Tr\xEDceps, espalda y abdomen",
-      exercises: [
-        entry("d2-extension", "Tr\xEDceps", "Extensi\xF3n con cuerda", [15, 15, 15, 15]),
-        entry("d2-patada", "Tr\xEDceps", "Patada para tr\xEDceps con mancuerna", [10, 10, 10, 10]),
-        entry("d2-copa", "Tr\xEDceps", "Copa a una mano", [12, 12, 12, 12]),
-        entry("d2-fondos", "Tr\xEDceps", "Fondos en banco sin peso", [12, 12, 12, 12]),
-        entry("d2-dominadas", "Espalda", "Dominadas abiertas asistidas", [12, 12, 12]),
-        entry("d2-abierto", "Espalda", "Jal\xF3n abierto al pecho", [12, 12, 12]),
-        entry("d2-cerrado", "Espalda", "Jal\xF3n cerrado al pecho", [10, 10, 10]),
-        entry("d2-remo", "Espalda", "Remo con mancuerna a una mano", [10, 10, 10]),
-        entry("d2-crunch", "Abdomen", "Abdominal crunch en colchoneta", [12, 12, 12]),
-        entry("d2-plancha", "Abdomen", "Plancha", ["40 seg", "40 seg", "40 seg"]),
-        entry("d2-lateral", "Abdomen", "Crunch lateral cruzado", [12, 12, 12])
-      ]
-    },
-    {
-      id: "d3",
-      name: "D\xEDa 3",
-      title: "Isquios, gl\xFAteo y cu\xE1driceps",
-      exercises: [
-        entry("d3-sentadilla", "Tren inferior", "Sentadilla libre", [10, 10, 10, 10]),
-        entry("d3-goblet", "Tren inferior", "Sentadilla goblet", [10, 10, 10, 10]),
-        entry("d3-hack", "Tren inferior", "Hack squat", [10, 10, 10, 10]),
-        entry("d3-extension", "Tren inferior", "Extensi\xF3n a dos piernas", [12, 10, 8, 6]),
-        entry("d3-isometrica", "Tren inferior", "Sentadilla isom\xE9trica con peso", ["30 seg", "30 seg", "30 seg", "30 seg"]),
-        entry("d3-hip", "Tren inferior", "Hip thrust con barra", [10, 10, 10, 10]),
-        entry("d3-patada", "Tren inferior", "Patada para gl\xFAteo en polea", [10, 10, 10, 10]),
-        entry("d3-costurera", "Pantorrilla", "Costurera", [15, 15, 15, 15])
-      ]
-    },
-    {
-      id: "d4",
-      name: "D\xEDa 4",
-      title: "B\xEDceps, hombro y pecho",
-      exercises: [
-        entry("d4-curl", "B\xEDceps", "Curl con barra de pie", [10, 10, 10]),
-        entry("d4-martillo", "B\xEDceps", "Curl martillo con mancuernas", [12, 12, 12]),
-        entry("d4-polea", "B\xEDceps", "Curl en polea con barra chica", [10, 10, 10]),
-        entry("d4-cuerda", "B\xEDceps", "Curl con cuerda en polea", [12, 12, 12]),
-        entry("d4-militar", "Hombro", "Press militar con mancuernas sentada", [10, 10, 10]),
-        entry("d4-frontal", "Hombro", "Elevaci\xF3n frontal en polea con cuerda", [10, 10, 10]),
-        entry("d4-laterales", "Hombro", "Elevaciones laterales con mancuernas", [15, 15, 15]),
-        entry("d4-flies", "Hombro", "Flies invertidos en m\xE1quina", [12, 12, 12]),
-        entry("d4-inclinado", "Pecho", "Press inclinado con mancuernas", [10, 10, 10]),
-        entry("d4-fly", "Pecho", "Pectoral fly en m\xE1quina", [12, 12, 12]),
-        entry("d4-horizontal", "Pecho", "Press en banco horizontal con barra", [10, 10, 10])
-      ]
-    }
-  ];
-  var PLAN_ENTRIES = ROUTINES.flatMap((routine) => routine.exercises);
-  var EXERCISES_BY_ID = Object.fromEntries(
-    PLAN_ENTRIES.map((exercise) => [exercise.id, exercise])
-  );
-  function routineById(routineId) {
-    return ROUTINES.find((routine) => routine.id === routineId) || null;
-  }
-  function exerciseById(exerciseId, routineId) {
-    const routine = routineId ? routineById(routineId) : null;
-    if (routine) return routine.exercises.find((exercise) => exercise.id === exerciseId) || null;
-    return EXERCISES_BY_ID[exerciseId] || null;
-  }
-
-  // src/modules/gym.js
-  var LAVENDER = "#AC92EC";
-  var LAVENDER_DARK = "#7557B8";
-  var LAVENDER_SOFT = "#F3EEFF";
-  var VALID_REFERENCES = /* @__PURE__ */ new Set(["total", "discs", "machine", "reported", "assistance"]);
-  function sessionKey(date, routineId) {
-    return `${String(date || "")}:${String(routineId || "")}`;
-  }
-  function normalizeWeight(value) {
-    if (value === null || value === void 0 || value === "") return null;
-    const text = typeof value === "string" ? value.trim().replace(",", ".") : value;
-    if (text === "") return null;
-    const number = Number(text);
-    if (!Number.isFinite(number) || number < 0) return null;
-    return number;
-  }
-  function normalizeSet(value) {
-    if (!value || typeof value !== "object") return { weight: null, done: false };
-    return {
-      weight: normalizeWeight(value.weight),
-      done: value.done === true
-    };
-  }
-  function createSession(date, routineId) {
-    const routine = routineById(routineId);
-    const sets = {};
-    for (const exercise of routine?.exercises || []) {
-      sets[exercise.id] = exercise.reps.map(() => ({ weight: null, done: false }));
-    }
-    return {
-      id: sessionKey(date, routineId),
-      date: String(date || ""),
-      routineId: String(routineId || ""),
-      sets,
-      status: "draft",
-      observations: []
-    };
-  }
-  function normalizeSession2(session) {
-    if (!session || typeof session !== "object") return null;
-    const routine = routineById(session.routineId);
-    const base = createSession(session.date, session.routineId);
-    const existingSets = session.sets && typeof session.sets === "object" ? session.sets : {};
-    const sets = { ...base.sets };
-    for (const [exerciseId, rows] of Object.entries(existingSets)) {
-      if (!Array.isArray(rows)) continue;
-      sets[exerciseId] = rows.map(normalizeSet);
-    }
-    if (routine) {
-      for (const exercise of routine.exercises) {
-        const rows = Array.isArray(sets[exercise.id]) ? sets[exercise.id] : [];
-        sets[exercise.id] = exercise.reps.map((_, index) => normalizeSet(rows[index]));
-      }
-    }
-    return {
-      ...session,
-      id: session.id || sessionKey(session.date, session.routineId),
-      date: String(session.date || ""),
-      routineId: String(session.routineId || ""),
-      sets,
-      status: session.status === "finished" ? "finished" : "draft",
-      observations: Array.isArray(session.observations) ? session.observations.map((observation) => ({ ...observation })) : []
-    };
-  }
-  function updateSet(session, exerciseId, setIndex, changes2, done) {
-    if (!session || !session.sets || !Array.isArray(session.sets[exerciseId])) return session;
-    const index = Number(setIndex);
-    if (!Number.isInteger(index) || index < 0 || index >= session.sets[exerciseId].length) return session;
-    const patch = changes2 && typeof changes2 === "object" && !Array.isArray(changes2) ? changes2 : { weight: changes2, ...done === void 0 ? {} : { done } };
-    const current = normalizeSet(session.sets[exerciseId][index]);
-    const next = { ...current };
-    if (Object.prototype.hasOwnProperty.call(patch, "weight")) {
-      next.weight = normalizeWeight(patch.weight);
-    }
-    if (Object.prototype.hasOwnProperty.call(patch, "done")) {
-      next.done = patch.done === true || patch.done === "true" || patch.done === 1;
-    }
-    const rows = session.sets[exerciseId].map((row, rowIndex) => rowIndex === index ? next : normalizeSet(row));
-    return {
-      ...session,
-      sets: { ...session.sets, [exerciseId]: rows }
-    };
-  }
-  function observationReference(value) {
-    return VALID_REFERENCES.has(value) ? value : "reported";
-  }
-  function observationWeight(value) {
-    const weight = normalizeWeight(value);
-    return weight === null ? null : weight;
-  }
-  function dateOrder(a, b) {
-    return String(a || "").localeCompare(String(b || ""));
-  }
-  function sourceNotesFor(value) {
-    if (Array.isArray(value)) return [...value];
-    if (typeof value === "string" && value.trim()) return [value];
-    return [];
-  }
-  function sessionPointsFor(sessions, exerciseId) {
-    const points = [];
-    for (const rawSession of Array.isArray(sessions) ? sessions : []) {
-      const session = normalizeSession2(rawSession);
-      if (!session || !session.date || !session.sets || !Array.isArray(session.sets[exerciseId])) continue;
-      const performed = session.sets[exerciseId].map((set, index) => ({ ...normalizeSet(set), index })).filter((set) => set.done && set.weight !== null);
-      if (performed.length) {
-        const weights = performed.map((set) => set.weight);
-        points.push({
-          date: session.date,
-          weight: Math.max(...weights),
-          maxWeight: Math.max(...weights),
-          weights,
-          series: performed.map((set) => set.index),
-          source: "session",
-          reference: observationReference(session.weightReferences?.[exerciseId] || "total"),
-          sessionId: session.id || sessionKey(session.date, session.routineId),
-          routineId: session.routineId
-        });
-      }
-    }
-    return points;
-  }
-  function observationPointsFor(sessions, exerciseId) {
-    const points = [];
-    for (const rawSession of Array.isArray(sessions) ? sessions : []) {
-      const session = normalizeSession2(rawSession);
-      if (!session) continue;
-      const observations = Array.isArray(session.observations) ? session.observations : [];
-      for (const rawObservation of observations) {
-        if (!rawObservation || rawObservation.exerciseId !== exerciseId) continue;
-        const weight = observationWeight(rawObservation.weight);
-        if (weight === null) continue;
-        points.push({
-          date: rawObservation.date || session.date,
-          weight,
-          source: "observation",
-          reference: observationReference(rawObservation.reference),
-          granularity: rawObservation.granularity || "unknown",
-          verified: rawObservation.verified === true,
-          note: rawObservation.note || rawObservation.sourceNote || "",
-          sourceNotes: sourceNotesFor(rawObservation.sourceNotes).length ? sourceNotesFor(rawObservation.sourceNotes) : sourceNotesFor(session.sourceNotes),
-          sessionId: session.id || sessionKey(session.date, session.routineId),
-          routineId: session.routineId
-        });
-      }
-    }
-    return points;
-  }
-  function evolutionData(sessions, exerciseId, reference = "total") {
-    const sessionPoints = sessionPointsFor(sessions, exerciseId).sort((a, b) => dateOrder(a.date, b.date));
-    const observationPoints = observationPointsFor(sessions, exerciseId).sort((a, b) => dateOrder(a.date, b.date));
-    const points = [...sessionPoints, ...observationPoints].sort((a, b) => {
-      const dateResult = dateOrder(a.date, b.date);
-      if (dateResult !== 0) return dateResult;
-      if (a.source === b.source) return 0;
-      return a.source === "session" ? -1 : 1;
-    });
-    const chartPoints = points.filter((point) => point.reference === reference && (point.source === "session" || point.verified));
-    const byDate = /* @__PURE__ */ new Map();
-    for (const point of chartPoints) {
-      const previous = byDate.get(point.date);
-      if (!previous || point.weight > previous.weight) byDate.set(point.date, point);
-    }
-    const comparableSessions = [...byDate.values()].sort((a, b) => dateOrder(a.date, b.date));
-    const firstPoint = comparableSessions[0] || null;
-    const lastPoint = comparableSessions[comparableSessions.length - 1] || null;
-    const difference = firstPoint && lastPoint ? lastPoint.weight - firstPoint.weight : null;
-    return {
-      exerciseId,
-      points,
-      chartPoints,
-      sessionPoints,
-      observationPoints,
-      history: points,
-      first: firstPoint ? firstPoint.weight : null,
-      latest: lastPoint ? lastPoint.weight : null,
-      firstWeight: firstPoint ? firstPoint.weight : null,
-      lastWeight: lastPoint ? lastPoint.weight : null,
-      difference,
-      rule: "Mayor carga de una serie realizada por fecha; se excluyen series sin carga o no realizadas.",
-      excludedObservations: observationPoints.filter((point) => point.reference !== reference || !point.verified)
-    };
-  }
-  function escapeHtml2(ctx2, value) {
-    const text = String(value ?? "");
-    if (ctx2 && typeof ctx2.esc === "function") return ctx2.esc(text);
-    return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
-  }
-  function icon2(ctx2, name, size = 18) {
-    return ctx2 && typeof ctx2.icon === "function" ? ctx2.icon(name, size) : "";
-  }
-  function prettyDate3(ctx2, date) {
-    if (!date) return "Sin fecha";
-    if (ctx2 && typeof ctx2.prettyDate === "function") return ctx2.prettyDate(date);
-    const parsed = /* @__PURE__ */ new Date(`${date}T12:00:00`);
-    return Number.isNaN(parsed.getTime()) ? date : parsed.toLocaleDateString("es-MX", { dateStyle: "medium" });
-  }
-  function today3(ctx2) {
-    if (ctx2 && typeof ctx2.today === "function") return ctx2.today();
-    const now = /* @__PURE__ */ new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  }
-  function viewFor(ctx2) {
-    if (!ctx2.view || typeof ctx2.view !== "object") ctx2.view = {};
-    return ctx2.view;
-  }
-  function stateFor(ctx2) {
-    const state2 = ctx2 && typeof ctx2.state === "function" ? ctx2.state() || {} : {};
-    if (!state2.personal || typeof state2.personal !== "object") state2.personal = {};
-    if (!Array.isArray(state2.personal.sessions)) state2.personal.sessions = [];
-    return state2;
-  }
-  function sessionsFor(ctx2) {
-    return stateFor(ctx2).personal.sessions;
-  }
-  function selectedRoutineId(view3) {
-    return view3.gymRoutine || ROUTINES[0]?.id || "";
-  }
-  function selectedDate(ctx2, view3) {
-    return view3.gymDate || today3(ctx2);
-  }
-  function selectedSession(sessions, date, routineId) {
-    const id = sessionKey(date, routineId);
-    return sessions.find((session) => session && (session.id === id || session.date === date && session.routineId === routineId)) || null;
-  }
-  function setInSession(session, exerciseId, index) {
-    const row = session?.sets?.[exerciseId]?.[index];
-    return normalizeSet(row);
-  }
-  function formatWeight(weight) {
-    if (weight === null || weight === void 0 || weight === "") return "Sin peso anotado";
-    return `${String(weight).replace(/\.0+$/, "")} kg`;
-  }
-  function referenceLabel(reference) {
-    return {
-      total: "peso total",
-      discs: "peso en discos",
-      machine: "peso de m\xE1quina",
-      reported: "peso reportado",
-      assistance: "asistencia"
-    }[reference] || "peso reportado";
-  }
-  function observationLabel(point, ctx2) {
-    const parts = [referenceLabel(point.reference)];
-    if (point.granularity === "unknown") parts.push("granularidad desconocida");
-    if (point.verified === false) parts.push("pendiente de verificar");
-    return escapeHtml2(ctx2, parts.join(" \xB7 "));
-  }
-  function routineOptions(viewRoutineId, ctx2) {
-    return ROUTINES.map((routine) => `<option value="${escapeHtml2(ctx2, routine.id)}"${routine.id === viewRoutineId ? " selected" : ""}>${escapeHtml2(ctx2, `${routine.name} \xB7 ${routine.title}`)}</option>`).join("");
-  }
-  function exerciseOptions(routine, selectedExerciseId, ctx2) {
-    return (routine?.exercises || []).map((exercise) => `<option value="${escapeHtml2(ctx2, exercise.id)}"${exercise.id === selectedExerciseId ? " selected" : ""}>${escapeHtml2(ctx2, exercise.name)}</option>`).join("");
-  }
-  function renderRoutineCards(view3, ctx2) {
-    return `<div class="gym-routine-cards grid-four" role="list" aria-label="Rutinas">
-    ${ROUTINES.map((routine) => `<button type="button" class="card gym-routine-card${routine.id === selectedRoutineId(view3) ? " active" : ""}" data-action="gym-routine-card" data-routine-id="${escapeHtml2(ctx2, routine.id)}" role="listitem">
-      <span class="eyebrow">${escapeHtml2(ctx2, routine.name)}</span>
-      <strong>${escapeHtml2(ctx2, routine.title)}</strong>
-    </button>`).join("")}
-  </div>`;
-  }
-  function renderExerciseCard(exercise, session, ctx2) {
-    const rows = exercise.reps.map((target, index) => {
-      const set = setInSession(session, exercise.id, index);
-      const checked = set.done ? " checked" : "";
-      const value = set.weight === null ? "" : escapeHtml2(ctx2, set.weight);
-      const targetText = typeof target === "number" ? `${target} rep${target === 1 ? "" : "s"}` : target;
-      return `<div class="gym-set-row${set.done ? " is-done" : ""}">
-      <span class="gym-set-target">Serie ${index + 1} \xB7 ${escapeHtml2(ctx2, targetText)}</span>
-      <label class="field gym-weight-field">
-        <span class="sr-only">Peso de la serie ${index + 1} de ${escapeHtml2(ctx2, exercise.name)} en kg</span>
-        <input type="number" min="0" step="0.01" inputmode="decimal" placeholder="kg" value="${value}" data-change="gym-set-weight" data-exercise-id="${escapeHtml2(ctx2, exercise.id)}" data-set-index="${index}" aria-label="Peso de la serie ${index + 1}">
-      </label>
-      <label class="gym-done-toggle">
-        <input type="checkbox"${checked} data-change="gym-set-done" data-exercise-id="${escapeHtml2(ctx2, exercise.id)}" data-set-index="${index}" aria-label="Marcar serie ${index + 1} realizada">
-        <span>Hecha</span>
-      </label>
-    </div>`;
-    }).join("");
-    return `<article class="card exercise-card gym-exercise-card" data-exercise-id="${escapeHtml2(ctx2, exercise.id)}">
-    <div class="section-head">
-      <div>
-        <span class="eyebrow">${escapeHtml2(ctx2, exercise.group)}</span>
-        <h3 class="section-title">${escapeHtml2(ctx2, exercise.name)}</h3>
-      </div>
-      ${icon2(ctx2, "dumbbell", 20)}
-    </div>
-    <label class="field small">Referencia de la carga<select data-change="gym-reference" data-exercise-id="${escapeHtml2(ctx2, exercise.id)}">${[...VALID_REFERENCES].map((ref) => `<option value="${ref}" ${(session?.weightReferences?.[exercise.id] || "total") === ref ? "selected" : ""}>${referenceLabel(ref)}</option>`).join("")}</select></label>
-    <div class="series-grid gym-series-grid">${rows}</div>
-  </article>`;
-  }
-  function renderTraining(view3, sessions, ctx2) {
-    const date = selectedDate(ctx2, view3);
-    const routineId = selectedRoutineId(view3);
-    const routine = routineById(routineId) || ROUTINES[0];
-    const session = selectedSession(sessions, date, routine.id);
-    const groups = [];
-    for (const exercise of routine.exercises) {
-      let group = groups.find((item) => item.name === exercise.group);
-      if (!group) {
-        group = { name: exercise.group, exercises: [] };
-        groups.push(group);
-      }
-      group.exercises.push(exercise);
-    }
-    return `<div class="gym-training-view">
-    <div class="toolbar gym-controls">
-      <label class="field"><span>Fecha</span><input type="date" name="gym-date" value="${escapeHtml2(ctx2, date)}" data-change="gym-date"></label>
-      <label class="field"><span>Rutina</span><select name="gym-routine" data-change="gym-routine">${routineOptions(routine.id, ctx2)}</select></label>
-    </div>
-    ${renderRoutineCards({ ...view3, gymRoutine: routine.id }, ctx2)}
-    <div class="section-head gym-session-heading">
-      <div>
-        <span class="eyebrow">${escapeHtml2(ctx2, routine.name)}</span>
-        <h2 class="section-title">${escapeHtml2(ctx2, routine.title)}</h2>
-        <p class="muted small">${escapeHtml2(ctx2, prettyDate3(ctx2, date))}. Captura el peso por serie y marca \xFAnicamente lo que s\xED realizaste.</p>
-      </div>
-      <span class="chip gym-status">${session?.status === "finished" ? "Terminado" : "Borrador"}</span>
-    </div>
-    ${groups.map((group, groupIndex) => `<section class="gym-group-card" aria-labelledby="gym-group-${groupIndex}">
-      <div class="section-head"><h3 id="gym-group-${groupIndex}" class="section-title">${escapeHtml2(ctx2, group.name)}</h3></div>
-      <div class="stack">${group.exercises.map((exercise) => renderExerciseCard(exercise, session, ctx2)).join("")}</div>
-    </section>`).join("")}
-    <div class="gym-finish-row">
-      <p class="muted small">Terminar guarda la sesi\xF3n aunque haya ejercicios o series pendientes. Lo que no marques permanece sin realizar.</p>
-      <button type="button" class="btn primary" data-action="gym-finish" data-date="${escapeHtml2(ctx2, date)}" data-routine-id="${escapeHtml2(ctx2, routine.id)}">${icon2(ctx2, "check", 17)} Terminar sesi\xF3n</button>
-    </div>
-  </div>`;
-  }
-  function chartY(value, min, max, top, height) {
-    if (max === min) return top + height / 2;
-    return top + height - (value - min) / (max - min) * height;
-  }
-  function renderEvolutionChart(data, ctx2) {
-    const chartPoints = data.chartPoints || [];
-    if (!chartPoints.length) {
-      return `<div class="empty gym-chart-empty"><strong>A\xFAn no hay cargas comparables</strong><span>Marca una serie realizada con un peso para verla aqu\xED. Las observaciones con otra referencia se conservan abajo sin mezclarse.</span></div>`;
-    }
-    const width = 720;
-    const height = 280;
-    const left = 58;
-    const right = 20;
-    const top = 24;
-    const bottom = 48;
-    const plotWidth = width - left - right;
-    const plotHeight = height - top - bottom;
-    const weights = chartPoints.map((point) => point.weight);
-    const min = Math.min(...weights);
-    const max = Math.max(...weights);
-    const dates = [...new Set(chartPoints.map((point) => point.date))];
-    const xFor = (date) => {
-      const index = dates.indexOf(date);
-      return dates.length === 1 ? left + plotWidth / 2 : left + index / (dates.length - 1) * plotWidth;
-    };
-    const sessionPoints = chartPoints.filter((point) => point.source === "session");
-    const sessionPolyline = sessionPoints.map((point) => `${xFor(point.date)},${chartY(point.weight, min, max, top, plotHeight)}`).join(" ");
-    const yTicks = [max, min === max ? min : min + (max - min) / 2, min];
-    const labels = dates.map((date) => `<text x="${xFor(date)}" y="${height - 15}" text-anchor="middle" class="gym-chart-label">${escapeHtml2(ctx2, date.slice(5))}</text>`).join("");
-    const grid = yTicks.map((tick) => {
-      const y = chartY(tick, min, max, top, plotHeight);
-      return `<line x1="${left}" x2="${width - right}" y1="${y}" y2="${y}" class="gym-chart-grid"></line><text x="${left - 10}" y="${y + 4}" text-anchor="end" class="gym-chart-label">${escapeHtml2(ctx2, formatWeight(tick))}</text>`;
-    }).join("");
-    const marks = chartPoints.map((point) => {
-      const x = xFor(point.date);
-      const y = chartY(point.weight, min, max, top, plotHeight);
-      const observation = point.source === "observation";
-      return `<circle cx="${x}" cy="${y}" r="${observation ? 6 : 5}" class="${observation ? "gym-chart-observation" : "gym-chart-point"}"><title>${escapeHtml2(ctx2, `${point.date} \xB7 ${formatWeight(point.weight)}${observation ? ` \xB7 ${referenceLabel(point.reference)}` : ""}`)}</title></circle>`;
-    }).join("");
-    return `<div class="chart gym-chart-wrap">
-    <svg class="gym-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Evoluci\xF3n de cargas por fecha">
-      ${grid}
-      <line x1="${left}" x2="${left}" y1="${top}" y2="${height - bottom}" class="gym-chart-axis"></line>
-      <line x1="${left}" x2="${width - right}" y1="${height - bottom}" y2="${height - bottom}" class="gym-chart-axis"></line>
-      ${sessionPolyline ? `<polyline points="${sessionPolyline}" class="gym-chart-line"></polyline>` : ""}
-      ${marks}${labels}
-    </svg>
-    <div class="gym-chart-legend"><span><i class="gym-legend-dot"></i>Serie realizada</span><span><i class="gym-legend-observation"></i>Observaci\xF3n hist\xF3rica etiquetada</span></div>
-  </div>`;
-  }
-  function renderObservationHistory(data, ctx2) {
-    if (!data.observationPoints.length) return "";
-    return `<section class="card gym-observations"><div class="section-head"><div><span class="eyebrow">Hist\xF3rico importado</span><h3 class="section-title">Observaciones conservadas</h3></div></div>
-    <div class="stack">${data.observationPoints.map((point) => `<div class="list-row gym-observation-row">
-      <div><strong>${escapeHtml2(ctx2, prettyDate3(ctx2, point.date))}</strong><div class="muted small">${observationLabel(point, ctx2)}${point.granularity === "unknown" ? "" : ""}</div></div>
-      <strong>${escapeHtml2(ctx2, formatWeight(point.weight))}</strong>
-      ${point.note ? `<p class="note">${escapeHtml2(ctx2, point.note)}</p>` : ""}
-    </div>`).join("")}</div>
-    <p class="muted small">Las referencias a discos, m\xE1quina o peso reportado no se comparan con un peso total. La granularidad desconocida se muestra tal como lleg\xF3.</p>
-  </section>`;
-  }
-  function renderEvolution(view3, sessions, ctx2) {
-    const routine = routineById(view3.gymEvolutionRoutine || selectedRoutineId(view3)) || ROUTINES[0];
-    const exerciseId = view3.gymEvolutionExercise && routine.exercises.some((exercise2) => exercise2.id === view3.gymEvolutionExercise) ? view3.gymEvolutionExercise : routine.exercises[0]?.id;
-    const exercise = exerciseById(exerciseId, routine.id) || routine.exercises[0];
-    const reference = VALID_REFERENCES.has(view3.gymEvolutionReference) ? view3.gymEvolutionReference : "total";
-    const data = evolutionData(sessions, exercise?.id, reference);
-    const assisted = exercise?.name?.toLocaleLowerCase("es-MX").includes("asistid");
-    const first = data.first === null ? "Sin datos" : formatWeight(data.first);
-    const latest = data.latest === null ? "Sin datos" : formatWeight(data.latest);
-    const difference = data.difference === null ? "Sin datos" : `${data.difference > 0 ? "+" : ""}${formatWeight(data.difference)}`;
-    return `<div class="gym-evolution-view">
-    <div class="toolbar gym-controls">
-      <label class="field"><span>Rutina</span><select data-change="gym-evolution-routine">${routineOptions(routine.id, ctx2)}</select></label>
-      <label class="field"><span>Ejercicio</span><select data-change="gym-evolution-exercise">${exerciseOptions(routine, exercise?.id, ctx2)}</select></label>
-      <label class="field"><span>Comparar solo</span><select data-change="gym-evolution-reference">${[...VALID_REFERENCES].map((ref) => `<option value="${ref}" ${reference === ref ? "selected" : ""}>${referenceLabel(ref)}</option>`).join("")}</select></label>
-    </div>
-    <div class="section-head"><div><span class="eyebrow">Evoluci\xF3n</span><h2 class="section-title">${escapeHtml2(ctx2, exercise?.name || "Ejercicio")}</h2></div></div>
-    <div class="grid-three gym-metrics">
-      <div class="metric"><span class="muted small">Primera carga</span><strong>${escapeHtml2(ctx2, first)}</strong></div>
-      <div class="metric"><span class="muted small">\xDAltima carga</span><strong>${escapeHtml2(ctx2, latest)}</strong></div>
-      <div class="metric"><span class="muted small">Diferencia en kg</span><strong>${escapeHtml2(ctx2, difference)}</strong></div>
-    </div>
-    <p class="note gym-evolution-rule">${escapeHtml2(ctx2, data.rule)} Solo ${referenceLabel(reference)}. Las observaciones verificadas se muestran etiquetadas, sin inferir series; si hay varias el mismo d\xEDa, la comparaci\xF3n usa la mayor observada. ${assisted || reference === "assistance" ? "En ejercicios asistidos, una menor asistencia puede ser progreso." : ""}</p>
-    ${renderEvolutionChart(data, ctx2)}
-    ${data.sessionPoints.length ? `<section class="panel"><h3>Cargas por serie y fecha</h3>${data.sessionPoints.map((point) => `<div class="list-row"><span><strong>${prettyDate3(ctx2, point.date)}</strong><span class="small muted">${referenceLabel(point.reference)}</span></span><span class="small">${point.weights.map((weight, i) => `Serie ${point.series[i] + 1}: ${formatWeight(weight)}`).join(" \xB7 ")}</span></div>`).join("")}</section>` : ""}
-    ${renderObservationHistory(data, ctx2)}
-  </div>`;
-  }
-  function renderHistorySession(session, ctx2) {
-    const routine = routineById(session.routineId);
-    const rows = [];
-    for (const exercise of routine?.exercises || []) {
-      const sets = Array.isArray(session.sets?.[exercise.id]) ? session.sets[exercise.id] : [];
-      sets.forEach((set, index) => {
-        const normalized = normalizeSet(set);
-        if (!normalized.done && normalized.weight === null) return;
-        rows.push(`<div class="list-row"><span>${escapeHtml2(ctx2, `${exercise.name} \xB7 serie ${index + 1}`)}</span><span>${normalized.done ? "Realizada" : "Sin marcar"} \xB7 ${escapeHtml2(ctx2, formatWeight(normalized.weight))}</span></div>`);
-      });
-    }
-    const observations = Array.isArray(session.observations) ? session.observations : [];
-    const notes = sourceNotesFor(session.sourceNotes);
-    return `<article class="card gym-history-card">
-    <div class="section-head"><div><span class="eyebrow">${escapeHtml2(ctx2, prettyDate3(ctx2, session.date))}</span><h3 class="section-title">${escapeHtml2(ctx2, routine?.name || session.routineId)} \xB7 ${escapeHtml2(ctx2, routine?.title || "")}</h3></div><span class="chip">${session.status === "finished" ? "Terminado" : "Borrador"}</span></div>
-    ${rows.length ? `<div class="stack gym-history-sets">${rows.join("")}</div>` : '<p class="muted small">No hay series marcadas; las pendientes no se marcaron autom\xE1ticamente.</p>'}
-    ${observations.length ? `<div class="stack gym-history-observations"><strong>Observaciones</strong>${observations.map((observation) => `<div class="note">${escapeHtml2(ctx2, `${observation.exerciseId || "Ejercicio"} \xB7 ${formatWeight(observation.weight)} \xB7 ${referenceLabel(observation.reference)}`)}${observation.granularity === "unknown" ? " \xB7 granularidad desconocida" : ""}${observation.note ? ` \xB7 ${escapeHtml2(ctx2, observation.note)}` : ""}</div>`).join("")}</div>` : ""}
-    ${notes.length ? `<div class="note"><strong>Notas de fuente:</strong> ${notes.map((note) => escapeHtml2(ctx2, note)).join(" \xB7 ")}</div>` : ""}
-  </article>`;
-  }
-  function renderHistory(sessions, ctx2) {
-    const ordered = [...sessions].filter(Boolean).sort((a, b) => dateOrder(b.date, a.date));
-    if (!ordered.length) {
-      return `<div class="empty"><strong>A\xFAn no hay historial</strong><span>Termina una sesi\xF3n para conservarla aqu\xED. Las sesiones parciales mantienen \xFAnicamente tus marcas.</span></div>`;
-    }
-    return `<div class="gym-history-view"><div class="section-head"><div><span class="eyebrow">Historial</span><h2 class="section-title">Tus entrenamientos guardados</h2><p class="muted small">Las series omitidas no se convierten en realizadas.</p></div></div><div class="stack">${ordered.map((session) => renderHistorySession(session, ctx2)).join("")}</div></div>`;
-  }
-  function renderGym(ctx2 = {}) {
-    const view3 = viewFor(ctx2);
-    const sessions = sessionsFor(ctx2);
-    const tab = ["entrenar", "evolucion", "historial"].includes(view3.gymTab) ? view3.gymTab : "entrenar";
-    const tabs = [
-      ["entrenar", "Entrenar", "dumbbell"],
-      ["evolucion", "Evoluci\xF3n", "trending-up"],
-      ["historial", "Historial", "history"]
-    ];
-    let body = renderTraining(view3, sessions, ctx2);
-    if (tab === "evolucion") body = renderEvolution(view3, sessions, ctx2);
-    if (tab === "historial") body = renderHistory(sessions, ctx2);
-    return `<section class="gym-module panel" data-module="gym" data-page="gym" style="--accent:${LAVENDER};--soft:${LAVENDER_SOFT};--gym-ink:${LAVENDER_DARK}">
-    <header class="section-head gym-header"><div><span class="eyebrow">Wello \xB7 Gym</span><h1 class="section-title">Entrena a tu ritmo</h1><p class="muted">Registra cargas reales sin perder el contexto de cada rutina.</p></div>${ctx2.img ? ctx2.img("gym", "gym-illustration") : ""}</header>
-    <nav class="tabs gym-tabs" aria-label="Vistas de Gym">${tabs.map(([id, label, iconName]) => `<button type="button" class="tab${id === tab ? " active" : ""}" data-action="gym-tab" data-tab="${id}" aria-selected="${id === tab}">${icon2(ctx2, iconName, 17)}<span>${label}</span></button>`).join("")}</nav>
-    ${body}
-  </section>`;
-  }
-  function datasetOf(data, event, element) {
-    if (data && typeof data === "object" && !data.target && !data.currentTarget) return data;
-    return element?.dataset || event?.target?.dataset || {};
-  }
-  function valueOf(data, event, element) {
-    if (element && "value" in element) return element.value;
-    if (event?.target && "value" in event.target) return event.target.value;
-    return data?.value;
-  }
-  function upsertSession(ctx2, session) {
-    const state2 = stateFor(ctx2);
-    const sessions = state2.personal.sessions;
-    const index = sessions.findIndex((candidate) => candidate && (candidate.id === session.id || sessionKey(candidate.date, candidate.routineId) === session.id));
-    if (index === -1) sessions.push(session);
-    else sessions[index] = session;
-    if (typeof ctx2.save === "function") ctx2.save();
-  }
-  function ensureSession(ctx2, date, routineId) {
-    const sessions = sessionsFor(ctx2);
-    const existing = selectedSession(sessions, date, routineId);
-    return normalizeSession2(existing) || createSession(date, routineId);
-  }
-  function updatePerformedSet(ctx2, data, event, element, patch) {
-    const view3 = viewFor(ctx2);
-    const dataset = datasetOf(data, event, element);
-    const date = dataset.date || selectedDate(ctx2, view3);
-    const routineId = dataset.routineId || selectedRoutineId(view3);
-    const exerciseId = dataset.exerciseId;
-    const setIndex = Number(dataset.setIndex);
-    if (!exerciseId || !Number.isInteger(setIndex)) return;
-    const session = ensureSession(ctx2, date, routineId);
-    const updated = updateSet(session, exerciseId, setIndex, patch);
-    upsertSession(ctx2, updated);
-  }
-  function rerender(ctx2) {
-    if (typeof ctx2.render === "function") ctx2.render();
-  }
-  function registerGym(ctx2 = {}) {
-    if (!ctx2) return;
-    const view3 = () => viewFor(ctx2);
-    const action = (name, handler) => {
-      if (typeof ctx2.action === "function") ctx2.action(name, handler);
-    };
-    const change = (name, handler) => {
-      if (typeof ctx2.change === "function") ctx2.change(name, handler);
-    };
-    action("gym-tab", (data, event, element) => {
-      const dataset = datasetOf(data, event, element);
-      if (["entrenar", "evolucion", "historial"].includes(dataset.tab)) {
-        view3().gymTab = dataset.tab;
-        rerender(ctx2);
-      }
-    });
-    action("gym-routine-card", (data, event, element) => {
-      const dataset = datasetOf(data, event, element);
-      if (!routineById(dataset.routineId)) return;
-      view3().gymRoutine = dataset.routineId;
-      rerender(ctx2);
-    });
-    action("gym-finish", (data, event, element) => {
-      const dataset = datasetOf(data, event, element);
-      const date = dataset.date || selectedDate(ctx2, view3());
-      const routineId = dataset.routineId || selectedRoutineId(view3());
-      const session = ensureSession(ctx2, date, routineId);
-      upsertSession(ctx2, { ...session, status: "finished" });
-      if (typeof ctx2.toast === "function") ctx2.toast("Sesi\xF3n guardada; las series pendientes siguen sin marcar.");
-      rerender(ctx2);
-    });
-    change("gym-date", (data, event, element) => {
-      const nextDate = valueOf(data, event, element);
-      if (!nextDate) return;
-      view3().gymDate = nextDate;
-      rerender(ctx2);
-    });
-    change("gym-routine", (data, event, element) => {
-      const nextRoutine = valueOf(data, event, element);
-      if (!routineById(nextRoutine)) return;
-      view3().gymRoutine = nextRoutine;
-      rerender(ctx2);
-    });
-    change("gym-evolution-routine", (data, event, element) => {
-      const nextRoutine = valueOf(data, event, element);
-      const routine = routineById(nextRoutine);
-      if (!routine) return;
-      view3().gymEvolutionRoutine = nextRoutine;
-      view3().gymEvolutionExercise = routine.exercises[0]?.id;
-      rerender(ctx2);
-    });
-    change("gym-evolution-exercise", (data, event, element) => {
-      const nextExercise = valueOf(data, event, element);
-      if (!EXERCISES_BY_ID[nextExercise]) return;
-      view3().gymEvolutionExercise = nextExercise;
-      rerender(ctx2);
-    });
-    change("gym-reference", (data, event, element) => {
-      const dataset = datasetOf(data, event, element);
-      const reference = valueOf(data, event, element);
-      if (!VALID_REFERENCES.has(reference)) return;
-      const session = ensureSession(ctx2, selectedDate(ctx2, view3()), selectedRoutineId(view3()));
-      session.weightReferences = { ...session.weightReferences || {}, [dataset.exerciseId]: reference };
-      upsertSession(ctx2, session);
-    });
-    change("gym-evolution-reference", (data, event, element) => {
-      view3().gymEvolutionReference = valueOf(data, event, element);
-      rerender(ctx2);
-    });
-    change("gym-set-weight", (data, event, element) => {
-      updatePerformedSet(ctx2, data, event, element, { weight: valueOf(data, event, element) });
-    });
-    change("gym-set-done", (data, event, element) => {
-      const checked = element ? element.checked : event?.target?.checked;
-      updatePerformedSet(ctx2, data, event, element, { done: checked === true });
-    });
-  }
-
   // src/modules/foods.js
   var LOCATIONS = [
     { value: "refri", label: "Refri" },
@@ -26079,11 +25405,11 @@
     { value: "despensa", label: "Despensa" }
   ];
   var SHOPPING_STATES = /* @__PURE__ */ new Set(["pending", "purchased", "completed", "bought", "done"]);
-  function escapeHtml3(value) {
+  function escapeHtml2(value) {
     return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
   function esc3(ctx2, value) {
-    return typeof ctx2?.esc === "function" ? ctx2.esc(value ?? "") : escapeHtml3(value);
+    return typeof ctx2?.esc === "function" ? ctx2.esc(value ?? "") : escapeHtml2(value);
   }
   function getHome2(ctx2) {
     const home = typeof ctx2?.home === "function" ? ctx2.home() : ctx2?.home;
@@ -26109,7 +25435,7 @@
   function idFor2(ctx2, prefix = "food") {
     return typeof ctx2?.id === "function" ? ctx2.id() : newId(prefix);
   }
-  function today4(ctx2) {
+  function today3(ctx2) {
     if (typeof ctx2?.today === "function") return ctx2.today();
     return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   }
@@ -26715,7 +26041,7 @@
     const lines = Array.isArray(purchase?.lines) ? purchase.lines : [];
     const lineHtml = lines.length ? lines.map((line, index) => `<div class="soft purchase-line-editor" data-line-index="${index}"><div class="section-head"><strong>${esc3(ctx2, line.name || `L\xEDnea ${index + 1}`)}</strong>${button2(ctx2, "Quitar", "food-purchase-line-remove", String(index), "ghost")}</div>${lineForm(ctx2, line)}</div>`).join("") : '<p class="muted small">Agrega el desglose disponible. Un ticket sin desglose s\xED se guarda, pero no inventa precios.</p>';
     const selectedStore = purchase?.store || view(ctx2).foodStoreDraft || "";
-    return `<div class="form-grid">${field2(ctx2, "Fecha", "date", purchase?.date || today4(ctx2), "date", "required")}${field2(ctx2, "Tienda", "store", selectedStore, "text", 'maxlength="100" required')}${field2(ctx2, "Total del ticket", "total", purchase?.total ?? "", "number", 'min="0.01" step="0.01"')} ${field2(ctx2, "Descuentos del ticket", "discounts", purchase?.discounts ?? 0, "number", 'min="0" step="0.01')}</div><div class="section-head"><div><p class="eyebrow">Desglose</p><h3 class="section-title">L\xEDneas reales</h3></div>${button2(ctx2, "Agregar l\xEDnea", "food-purchase-line-add", "", "secondary")}</div><div class="stack">${lineHtml}</div>${field2(ctx2, "Nota", "note", purchase?.note || "", "text", 'maxlength="500"')}<p class="muted small">El importe neto pagado de l\xEDnea ya incluye el descuento; el descuento capturado es informativo y no se resta dos veces. Los ajustes del ticket no se asignan a l\xEDneas. El total y la suma de l\xEDneas se guardan por separado para mostrar cualquier diferencia.</p>`;
+    return `<div class="form-grid">${field2(ctx2, "Fecha", "date", purchase?.date || today3(ctx2), "date", "required")}${field2(ctx2, "Tienda", "store", selectedStore, "text", 'maxlength="100" required')}${field2(ctx2, "Total del ticket", "total", purchase?.total ?? "", "number", 'min="0.01" step="0.01"')} ${field2(ctx2, "Descuentos del ticket", "discounts", purchase?.discounts ?? 0, "number", 'min="0" step="0.01')}</div><div class="section-head"><div><p class="eyebrow">Desglose</p><h3 class="section-title">L\xEDneas reales</h3></div>${button2(ctx2, "Agregar l\xEDnea", "food-purchase-line-add", "", "secondary")}</div><div class="stack">${lineHtml}</div>${field2(ctx2, "Nota", "note", purchase?.note || "", "text", 'maxlength="500"')}<p class="muted small">El importe neto pagado de l\xEDnea ya incluye el descuento; el descuento capturado es informativo y no se resta dos veces. Los ajustes del ticket no se asignan a l\xEDneas. El total y la suma de l\xEDneas se guardan por separado para mostrar cualquier diferencia.</p>`;
   }
   function collectPurchaseFields(fields) {
     const lines = [];
@@ -26905,6 +26231,712 @@
     registerChange(ctx2, "food-purchase-store", (data, event, element) => {
       view(ctx2).foodPurchaseStore = actionData(data, element).value || element?.value || "";
       if (typeof ctx2.render === "function") ctx2.render();
+    });
+  }
+
+  // src/modules/home.js
+  var HOME_HABIT_LIMIT = 4;
+  var HOME_UPCOMING_LIMIT = 4;
+  var AGENDA_TYPES = ["mascotas", "citas"];
+  function getHomeHabits(state2, date) {
+    return visibleHabits(state2).filter((habit) => scheduled(habit, date)).map((habit, index) => ({ habit, index, done: habitProgress(habit, date).done })).sort((left, right) => Number(left.done) - Number(right.done) || left.index - right.index).slice(0, HOME_HABIT_LIMIT).map((item) => item.habit);
+  }
+  function activeHome(state2) {
+    return state2.households.find((h) => h.id === state2.activeHousehold) || state2.households[0];
+  }
+  function getHomeToday(state2, date) {
+    const tomorrow = addDays(date, 1);
+    const items = deriveEvents(state2, date, tomorrow).filter((event) => AGENDA_TYPES.includes(event.type) && !event.done).map((event) => ({ ...event, when: event.date === date ? "Hoy" : "Ma\xF1ana" }));
+    const care = (activeHome(state2)?.pets || []).filter((pet) => pet.needsCare).map((pet) => ({
+      id: `care:${pet.id}`,
+      type: "mascotas",
+      source: "care",
+      sourceId: pet.id,
+      date,
+      when: "Hoy",
+      title: `${pet.name} \xB7 Necesita cuidados`,
+      note: "Registra su medicamento",
+      allDay: true
+    }));
+    return [...care, ...items];
+  }
+  function getHomeUpcoming(state2, date) {
+    return deriveEvents(state2, addDays(date, 2), addDays(date, 14)).filter((event) => AGENDA_TYPES.includes(event.type)).slice(0, HOME_UPCOMING_LIMIT);
+  }
+  function getHomeShopping(state2) {
+    const home = activeHome(state2);
+    const estimate = estimateShopping(home || {});
+    return { pending: estimate.pendingCount, subtotal: estimate.subtotal, unpriced: estimate.unpricedCount };
+  }
+
+  // src/plan.js
+  var entry = (id, group, name, reps) => ({
+    id,
+    group,
+    name,
+    sets: reps.length,
+    reps: [...reps],
+    targets: [...reps]
+  });
+  var ROUTINES = [
+    {
+      id: "d1",
+      name: "D\xEDa 1",
+      title: "Gl\xFAteo, isquios y cu\xE1driceps",
+      exercises: [
+        entry("d1-sentadilla", "Tren inferior", "Sentadilla libre con barra", [10, 10, 10]),
+        entry("d1-desplante", "Tren inferior", "Desplante en reversa con mancuernas", [12, 12, 12]),
+        entry("d1-peso", "Tren inferior", "Peso muerto con barra", [10, 10, 10, 10]),
+        entry("d1-hip", "Tren inferior", "Hip thrust con barra", [10, 10, 10, 10]),
+        entry("d1-femoral", "Tren inferior", "Femoral acostada en m\xE1quina a dos piernas", [12, 12, 12, 12]),
+        entry("d1-prensa", "Tren inferior", "Prensa 45\xB0", [6, 8, 10, 12]),
+        entry("d1-patada", "Tren inferior", "Patada para gl\xFAteo en polea", [10, 10, 10, 10]),
+        entry("d1-costurera", "Pantorrilla", "Costurera", [15, 15, 15, 15])
+      ]
+    },
+    {
+      id: "d2",
+      name: "D\xEDa 2",
+      title: "Tr\xEDceps, espalda y abdomen",
+      exercises: [
+        entry("d2-extension", "Tr\xEDceps", "Extensi\xF3n con cuerda", [15, 15, 15, 15]),
+        entry("d2-patada", "Tr\xEDceps", "Patada para tr\xEDceps con mancuerna", [10, 10, 10, 10]),
+        entry("d2-copa", "Tr\xEDceps", "Copa a una mano", [12, 12, 12, 12]),
+        entry("d2-fondos", "Tr\xEDceps", "Fondos en banco sin peso", [12, 12, 12, 12]),
+        entry("d2-dominadas", "Espalda", "Dominadas abiertas asistidas", [12, 12, 12]),
+        entry("d2-abierto", "Espalda", "Jal\xF3n abierto al pecho", [12, 12, 12]),
+        entry("d2-cerrado", "Espalda", "Jal\xF3n cerrado al pecho", [10, 10, 10]),
+        entry("d2-remo", "Espalda", "Remo con mancuerna a una mano", [10, 10, 10]),
+        entry("d2-crunch", "Abdomen", "Abdominal crunch en colchoneta", [12, 12, 12]),
+        entry("d2-plancha", "Abdomen", "Plancha", ["40 seg", "40 seg", "40 seg"]),
+        entry("d2-lateral", "Abdomen", "Crunch lateral cruzado", [12, 12, 12])
+      ]
+    },
+    {
+      id: "d3",
+      name: "D\xEDa 3",
+      title: "Isquios, gl\xFAteo y cu\xE1driceps",
+      exercises: [
+        entry("d3-sentadilla", "Tren inferior", "Sentadilla libre", [10, 10, 10, 10]),
+        entry("d3-goblet", "Tren inferior", "Sentadilla goblet", [10, 10, 10, 10]),
+        entry("d3-hack", "Tren inferior", "Hack squat", [10, 10, 10, 10]),
+        entry("d3-extension", "Tren inferior", "Extensi\xF3n a dos piernas", [12, 10, 8, 6]),
+        entry("d3-isometrica", "Tren inferior", "Sentadilla isom\xE9trica con peso", ["30 seg", "30 seg", "30 seg", "30 seg"]),
+        entry("d3-hip", "Tren inferior", "Hip thrust con barra", [10, 10, 10, 10]),
+        entry("d3-patada", "Tren inferior", "Patada para gl\xFAteo en polea", [10, 10, 10, 10]),
+        entry("d3-costurera", "Pantorrilla", "Costurera", [15, 15, 15, 15])
+      ]
+    },
+    {
+      id: "d4",
+      name: "D\xEDa 4",
+      title: "B\xEDceps, hombro y pecho",
+      exercises: [
+        entry("d4-curl", "B\xEDceps", "Curl con barra de pie", [10, 10, 10]),
+        entry("d4-martillo", "B\xEDceps", "Curl martillo con mancuernas", [12, 12, 12]),
+        entry("d4-polea", "B\xEDceps", "Curl en polea con barra chica", [10, 10, 10]),
+        entry("d4-cuerda", "B\xEDceps", "Curl con cuerda en polea", [12, 12, 12]),
+        entry("d4-militar", "Hombro", "Press militar con mancuernas sentada", [10, 10, 10]),
+        entry("d4-frontal", "Hombro", "Elevaci\xF3n frontal en polea con cuerda", [10, 10, 10]),
+        entry("d4-laterales", "Hombro", "Elevaciones laterales con mancuernas", [15, 15, 15]),
+        entry("d4-flies", "Hombro", "Flies invertidos en m\xE1quina", [12, 12, 12]),
+        entry("d4-inclinado", "Pecho", "Press inclinado con mancuernas", [10, 10, 10]),
+        entry("d4-fly", "Pecho", "Pectoral fly en m\xE1quina", [12, 12, 12]),
+        entry("d4-horizontal", "Pecho", "Press en banco horizontal con barra", [10, 10, 10])
+      ]
+    }
+  ];
+  var PLAN_ENTRIES = ROUTINES.flatMap((routine) => routine.exercises);
+  var EXERCISES_BY_ID = Object.fromEntries(
+    PLAN_ENTRIES.map((exercise) => [exercise.id, exercise])
+  );
+  function routineById(routineId) {
+    return ROUTINES.find((routine) => routine.id === routineId) || null;
+  }
+  function exerciseById(exerciseId, routineId) {
+    const routine = routineId ? routineById(routineId) : null;
+    if (routine) return routine.exercises.find((exercise) => exercise.id === exerciseId) || null;
+    return EXERCISES_BY_ID[exerciseId] || null;
+  }
+
+  // src/modules/gym.js
+  var LAVENDER = "#AC92EC";
+  var LAVENDER_DARK = "#7557B8";
+  var LAVENDER_SOFT = "#F3EEFF";
+  var VALID_REFERENCES = /* @__PURE__ */ new Set(["total", "discs", "machine", "reported", "assistance"]);
+  function sessionKey(date, routineId) {
+    return `${String(date || "")}:${String(routineId || "")}`;
+  }
+  function normalizeWeight(value) {
+    if (value === null || value === void 0 || value === "") return null;
+    const text = typeof value === "string" ? value.trim().replace(",", ".") : value;
+    if (text === "") return null;
+    const number = Number(text);
+    if (!Number.isFinite(number) || number < 0) return null;
+    return number;
+  }
+  function normalizeSet(value) {
+    if (!value || typeof value !== "object") return { weight: null, done: false };
+    return {
+      weight: normalizeWeight(value.weight),
+      done: value.done === true
+    };
+  }
+  function createSession(date, routineId) {
+    const routine = routineById(routineId);
+    const sets = {};
+    for (const exercise of routine?.exercises || []) {
+      sets[exercise.id] = exercise.reps.map(() => ({ weight: null, done: false }));
+    }
+    return {
+      id: sessionKey(date, routineId),
+      date: String(date || ""),
+      routineId: String(routineId || ""),
+      sets,
+      status: "draft",
+      observations: []
+    };
+  }
+  function normalizeSession2(session) {
+    if (!session || typeof session !== "object") return null;
+    const routine = routineById(session.routineId);
+    const base = createSession(session.date, session.routineId);
+    const existingSets = session.sets && typeof session.sets === "object" ? session.sets : {};
+    const sets = { ...base.sets };
+    for (const [exerciseId, rows] of Object.entries(existingSets)) {
+      if (!Array.isArray(rows)) continue;
+      sets[exerciseId] = rows.map(normalizeSet);
+    }
+    if (routine) {
+      for (const exercise of routine.exercises) {
+        const rows = Array.isArray(sets[exercise.id]) ? sets[exercise.id] : [];
+        sets[exercise.id] = exercise.reps.map((_, index) => normalizeSet(rows[index]));
+      }
+    }
+    return {
+      ...session,
+      id: session.id || sessionKey(session.date, session.routineId),
+      date: String(session.date || ""),
+      routineId: String(session.routineId || ""),
+      sets,
+      status: session.status === "finished" ? "finished" : "draft",
+      observations: Array.isArray(session.observations) ? session.observations.map((observation) => ({ ...observation })) : []
+    };
+  }
+  function updateSet(session, exerciseId, setIndex, changes2, done) {
+    if (!session || !session.sets || !Array.isArray(session.sets[exerciseId])) return session;
+    const index = Number(setIndex);
+    if (!Number.isInteger(index) || index < 0 || index >= session.sets[exerciseId].length) return session;
+    const patch = changes2 && typeof changes2 === "object" && !Array.isArray(changes2) ? changes2 : { weight: changes2, ...done === void 0 ? {} : { done } };
+    const current = normalizeSet(session.sets[exerciseId][index]);
+    const next = { ...current };
+    if (Object.prototype.hasOwnProperty.call(patch, "weight")) {
+      next.weight = normalizeWeight(patch.weight);
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, "done")) {
+      next.done = patch.done === true || patch.done === "true" || patch.done === 1;
+    }
+    const rows = session.sets[exerciseId].map((row, rowIndex) => rowIndex === index ? next : normalizeSet(row));
+    return {
+      ...session,
+      sets: { ...session.sets, [exerciseId]: rows }
+    };
+  }
+  function observationReference(value) {
+    return VALID_REFERENCES.has(value) ? value : "reported";
+  }
+  function observationWeight(value) {
+    const weight = normalizeWeight(value);
+    return weight === null ? null : weight;
+  }
+  function dateOrder(a, b) {
+    return String(a || "").localeCompare(String(b || ""));
+  }
+  function sourceNotesFor(value) {
+    if (Array.isArray(value)) return [...value];
+    if (typeof value === "string" && value.trim()) return [value];
+    return [];
+  }
+  function sessionPointsFor(sessions, exerciseId) {
+    const points = [];
+    for (const rawSession of Array.isArray(sessions) ? sessions : []) {
+      const session = normalizeSession2(rawSession);
+      if (!session || !session.date || !session.sets || !Array.isArray(session.sets[exerciseId])) continue;
+      const performed = session.sets[exerciseId].map((set, index) => ({ ...normalizeSet(set), index })).filter((set) => set.done && set.weight !== null);
+      if (performed.length) {
+        const weights = performed.map((set) => set.weight);
+        points.push({
+          date: session.date,
+          weight: Math.max(...weights),
+          maxWeight: Math.max(...weights),
+          weights,
+          series: performed.map((set) => set.index),
+          source: "session",
+          reference: observationReference(session.weightReferences?.[exerciseId] || "total"),
+          sessionId: session.id || sessionKey(session.date, session.routineId),
+          routineId: session.routineId
+        });
+      }
+    }
+    return points;
+  }
+  function observationPointsFor(sessions, exerciseId) {
+    const points = [];
+    for (const rawSession of Array.isArray(sessions) ? sessions : []) {
+      const session = normalizeSession2(rawSession);
+      if (!session) continue;
+      const observations = Array.isArray(session.observations) ? session.observations : [];
+      for (const rawObservation of observations) {
+        if (!rawObservation || rawObservation.exerciseId !== exerciseId) continue;
+        const weight = observationWeight(rawObservation.weight);
+        if (weight === null) continue;
+        points.push({
+          date: rawObservation.date || session.date,
+          weight,
+          source: "observation",
+          reference: observationReference(rawObservation.reference),
+          granularity: rawObservation.granularity || "unknown",
+          verified: rawObservation.verified === true,
+          note: rawObservation.note || rawObservation.sourceNote || "",
+          sourceNotes: sourceNotesFor(rawObservation.sourceNotes).length ? sourceNotesFor(rawObservation.sourceNotes) : sourceNotesFor(session.sourceNotes),
+          sessionId: session.id || sessionKey(session.date, session.routineId),
+          routineId: session.routineId
+        });
+      }
+    }
+    return points;
+  }
+  function evolutionData(sessions, exerciseId, reference = "total") {
+    const sessionPoints = sessionPointsFor(sessions, exerciseId).sort((a, b) => dateOrder(a.date, b.date));
+    const observationPoints = observationPointsFor(sessions, exerciseId).sort((a, b) => dateOrder(a.date, b.date));
+    const points = [...sessionPoints, ...observationPoints].sort((a, b) => {
+      const dateResult = dateOrder(a.date, b.date);
+      if (dateResult !== 0) return dateResult;
+      if (a.source === b.source) return 0;
+      return a.source === "session" ? -1 : 1;
+    });
+    const chartPoints = points.filter((point) => point.reference === reference && (point.source === "session" || point.verified));
+    const byDate = /* @__PURE__ */ new Map();
+    for (const point of chartPoints) {
+      const previous = byDate.get(point.date);
+      if (!previous || point.weight > previous.weight) byDate.set(point.date, point);
+    }
+    const comparableSessions = [...byDate.values()].sort((a, b) => dateOrder(a.date, b.date));
+    const firstPoint = comparableSessions[0] || null;
+    const lastPoint = comparableSessions[comparableSessions.length - 1] || null;
+    const difference = firstPoint && lastPoint ? lastPoint.weight - firstPoint.weight : null;
+    return {
+      exerciseId,
+      points,
+      chartPoints,
+      sessionPoints,
+      observationPoints,
+      history: points,
+      first: firstPoint ? firstPoint.weight : null,
+      latest: lastPoint ? lastPoint.weight : null,
+      firstWeight: firstPoint ? firstPoint.weight : null,
+      lastWeight: lastPoint ? lastPoint.weight : null,
+      difference,
+      rule: "Mayor carga de una serie realizada por fecha; se excluyen series sin carga o no realizadas.",
+      excludedObservations: observationPoints.filter((point) => point.reference !== reference || !point.verified)
+    };
+  }
+  function escapeHtml3(ctx2, value) {
+    const text = String(value ?? "");
+    if (ctx2 && typeof ctx2.esc === "function") return ctx2.esc(text);
+    return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  }
+  function icon2(ctx2, name, size = 18) {
+    return ctx2 && typeof ctx2.icon === "function" ? ctx2.icon(name, size) : "";
+  }
+  function prettyDate3(ctx2, date) {
+    if (!date) return "Sin fecha";
+    if (ctx2 && typeof ctx2.prettyDate === "function") return ctx2.prettyDate(date);
+    const parsed = /* @__PURE__ */ new Date(`${date}T12:00:00`);
+    return Number.isNaN(parsed.getTime()) ? date : parsed.toLocaleDateString("es-MX", { dateStyle: "medium" });
+  }
+  function today4(ctx2) {
+    if (ctx2 && typeof ctx2.today === "function") return ctx2.today();
+    const now = /* @__PURE__ */ new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+  function viewFor(ctx2) {
+    if (!ctx2.view || typeof ctx2.view !== "object") ctx2.view = {};
+    return ctx2.view;
+  }
+  function stateFor(ctx2) {
+    const state2 = ctx2 && typeof ctx2.state === "function" ? ctx2.state() || {} : {};
+    if (!state2.personal || typeof state2.personal !== "object") state2.personal = {};
+    if (!Array.isArray(state2.personal.sessions)) state2.personal.sessions = [];
+    return state2;
+  }
+  function sessionsFor(ctx2) {
+    return stateFor(ctx2).personal.sessions;
+  }
+  function selectedRoutineId(view3) {
+    return view3.gymRoutine || ROUTINES[0]?.id || "";
+  }
+  function selectedDate(ctx2, view3) {
+    return view3.gymDate || today4(ctx2);
+  }
+  function selectedSession(sessions, date, routineId) {
+    const id = sessionKey(date, routineId);
+    return sessions.find((session) => session && (session.id === id || session.date === date && session.routineId === routineId)) || null;
+  }
+  function setInSession(session, exerciseId, index) {
+    const row = session?.sets?.[exerciseId]?.[index];
+    return normalizeSet(row);
+  }
+  function formatWeight(weight) {
+    if (weight === null || weight === void 0 || weight === "") return "Sin peso anotado";
+    return `${String(weight).replace(/\.0+$/, "")} kg`;
+  }
+  function referenceLabel(reference) {
+    return {
+      total: "peso total",
+      discs: "peso en discos",
+      machine: "peso de m\xE1quina",
+      reported: "peso reportado",
+      assistance: "asistencia"
+    }[reference] || "peso reportado";
+  }
+  function observationLabel(point, ctx2) {
+    const parts = [referenceLabel(point.reference)];
+    if (point.granularity === "unknown") parts.push("granularidad desconocida");
+    if (point.verified === false) parts.push("pendiente de verificar");
+    return escapeHtml3(ctx2, parts.join(" \xB7 "));
+  }
+  function routineOptions(viewRoutineId, ctx2) {
+    return ROUTINES.map((routine) => `<option value="${escapeHtml3(ctx2, routine.id)}"${routine.id === viewRoutineId ? " selected" : ""}>${escapeHtml3(ctx2, `${routine.name} \xB7 ${routine.title}`)}</option>`).join("");
+  }
+  function exerciseOptions(routine, selectedExerciseId, ctx2) {
+    return (routine?.exercises || []).map((exercise) => `<option value="${escapeHtml3(ctx2, exercise.id)}"${exercise.id === selectedExerciseId ? " selected" : ""}>${escapeHtml3(ctx2, exercise.name)}</option>`).join("");
+  }
+  function renderRoutineCards(view3, ctx2) {
+    return `<div class="gym-routine-cards grid-four" role="list" aria-label="Rutinas">
+    ${ROUTINES.map((routine) => `<button type="button" class="card gym-routine-card${routine.id === selectedRoutineId(view3) ? " active" : ""}" data-action="gym-routine-card" data-routine-id="${escapeHtml3(ctx2, routine.id)}" role="listitem">
+      <span class="eyebrow">${escapeHtml3(ctx2, routine.name)}</span>
+      <strong>${escapeHtml3(ctx2, routine.title)}</strong>
+    </button>`).join("")}
+  </div>`;
+  }
+  function renderExerciseCard(exercise, session, ctx2) {
+    const rows = exercise.reps.map((target, index) => {
+      const set = setInSession(session, exercise.id, index);
+      const checked = set.done ? " checked" : "";
+      const value = set.weight === null ? "" : escapeHtml3(ctx2, set.weight);
+      const targetText = typeof target === "number" ? `${target} rep${target === 1 ? "" : "s"}` : target;
+      return `<div class="gym-set-row${set.done ? " is-done" : ""}">
+      <span class="gym-set-target">Serie ${index + 1} \xB7 ${escapeHtml3(ctx2, targetText)}</span>
+      <label class="field gym-weight-field">
+        <span class="sr-only">Peso de la serie ${index + 1} de ${escapeHtml3(ctx2, exercise.name)} en kg</span>
+        <input type="number" min="0" step="0.01" inputmode="decimal" placeholder="kg" value="${value}" data-change="gym-set-weight" data-exercise-id="${escapeHtml3(ctx2, exercise.id)}" data-set-index="${index}" aria-label="Peso de la serie ${index + 1}">
+      </label>
+      <label class="gym-done-toggle">
+        <input type="checkbox"${checked} data-change="gym-set-done" data-exercise-id="${escapeHtml3(ctx2, exercise.id)}" data-set-index="${index}" aria-label="Marcar serie ${index + 1} realizada">
+        <span>Hecha</span>
+      </label>
+    </div>`;
+    }).join("");
+    return `<article class="card exercise-card gym-exercise-card" data-exercise-id="${escapeHtml3(ctx2, exercise.id)}">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">${escapeHtml3(ctx2, exercise.group)}</span>
+        <h3 class="section-title">${escapeHtml3(ctx2, exercise.name)}</h3>
+      </div>
+      ${icon2(ctx2, "dumbbell", 20)}
+    </div>
+    <label class="field small">Referencia de la carga<select data-change="gym-reference" data-exercise-id="${escapeHtml3(ctx2, exercise.id)}">${[...VALID_REFERENCES].map((ref) => `<option value="${ref}" ${(session?.weightReferences?.[exercise.id] || "total") === ref ? "selected" : ""}>${referenceLabel(ref)}</option>`).join("")}</select></label>
+    <div class="series-grid gym-series-grid">${rows}</div>
+  </article>`;
+  }
+  function renderTraining(view3, sessions, ctx2) {
+    const date = selectedDate(ctx2, view3);
+    const routineId = selectedRoutineId(view3);
+    const routine = routineById(routineId) || ROUTINES[0];
+    const session = selectedSession(sessions, date, routine.id);
+    const groups = [];
+    for (const exercise of routine.exercises) {
+      let group = groups.find((item) => item.name === exercise.group);
+      if (!group) {
+        group = { name: exercise.group, exercises: [] };
+        groups.push(group);
+      }
+      group.exercises.push(exercise);
+    }
+    return `<div class="gym-training-view">
+    <div class="toolbar gym-controls">
+      <label class="field"><span>Fecha</span><input type="date" name="gym-date" value="${escapeHtml3(ctx2, date)}" data-change="gym-date"></label>
+      <label class="field"><span>Rutina</span><select name="gym-routine" data-change="gym-routine">${routineOptions(routine.id, ctx2)}</select></label>
+    </div>
+    ${renderRoutineCards({ ...view3, gymRoutine: routine.id }, ctx2)}
+    <div class="section-head gym-session-heading">
+      <div>
+        <span class="eyebrow">${escapeHtml3(ctx2, routine.name)}</span>
+        <h2 class="section-title">${escapeHtml3(ctx2, routine.title)}</h2>
+        <p class="muted small">${escapeHtml3(ctx2, prettyDate3(ctx2, date))}. Captura el peso por serie y marca \xFAnicamente lo que s\xED realizaste.</p>
+      </div>
+      <span class="chip gym-status">${session?.status === "finished" ? "Terminado" : "Borrador"}</span>
+    </div>
+    ${groups.map((group, groupIndex) => `<section class="gym-group-card" aria-labelledby="gym-group-${groupIndex}">
+      <div class="section-head"><h3 id="gym-group-${groupIndex}" class="section-title">${escapeHtml3(ctx2, group.name)}</h3></div>
+      <div class="stack">${group.exercises.map((exercise) => renderExerciseCard(exercise, session, ctx2)).join("")}</div>
+    </section>`).join("")}
+    <div class="gym-finish-row">
+      <p class="muted small">Terminar guarda la sesi\xF3n aunque haya ejercicios o series pendientes. Lo que no marques permanece sin realizar.</p>
+      <button type="button" class="btn primary" data-action="gym-finish" data-date="${escapeHtml3(ctx2, date)}" data-routine-id="${escapeHtml3(ctx2, routine.id)}">${icon2(ctx2, "check", 17)} Terminar sesi\xF3n</button>
+    </div>
+  </div>`;
+  }
+  function chartY(value, min, max, top, height) {
+    if (max === min) return top + height / 2;
+    return top + height - (value - min) / (max - min) * height;
+  }
+  function renderEvolutionChart(data, ctx2) {
+    const chartPoints = data.chartPoints || [];
+    if (!chartPoints.length) {
+      return `<div class="empty gym-chart-empty"><strong>A\xFAn no hay cargas comparables</strong><span>Marca una serie realizada con un peso para verla aqu\xED. Las observaciones con otra referencia se conservan abajo sin mezclarse.</span></div>`;
+    }
+    const width = 720;
+    const height = 280;
+    const left = 58;
+    const right = 20;
+    const top = 24;
+    const bottom = 48;
+    const plotWidth = width - left - right;
+    const plotHeight = height - top - bottom;
+    const weights = chartPoints.map((point) => point.weight);
+    const min = Math.min(...weights);
+    const max = Math.max(...weights);
+    const dates = [...new Set(chartPoints.map((point) => point.date))];
+    const xFor = (date) => {
+      const index = dates.indexOf(date);
+      return dates.length === 1 ? left + plotWidth / 2 : left + index / (dates.length - 1) * plotWidth;
+    };
+    const sessionPoints = chartPoints.filter((point) => point.source === "session");
+    const sessionPolyline = sessionPoints.map((point) => `${xFor(point.date)},${chartY(point.weight, min, max, top, plotHeight)}`).join(" ");
+    const yTicks = [max, min === max ? min : min + (max - min) / 2, min];
+    const labels = dates.map((date) => `<text x="${xFor(date)}" y="${height - 15}" text-anchor="middle" class="gym-chart-label">${escapeHtml3(ctx2, date.slice(5))}</text>`).join("");
+    const grid = yTicks.map((tick) => {
+      const y = chartY(tick, min, max, top, plotHeight);
+      return `<line x1="${left}" x2="${width - right}" y1="${y}" y2="${y}" class="gym-chart-grid"></line><text x="${left - 10}" y="${y + 4}" text-anchor="end" class="gym-chart-label">${escapeHtml3(ctx2, formatWeight(tick))}</text>`;
+    }).join("");
+    const marks = chartPoints.map((point) => {
+      const x = xFor(point.date);
+      const y = chartY(point.weight, min, max, top, plotHeight);
+      const observation = point.source === "observation";
+      return `<circle cx="${x}" cy="${y}" r="${observation ? 6 : 5}" class="${observation ? "gym-chart-observation" : "gym-chart-point"}"><title>${escapeHtml3(ctx2, `${point.date} \xB7 ${formatWeight(point.weight)}${observation ? ` \xB7 ${referenceLabel(point.reference)}` : ""}`)}</title></circle>`;
+    }).join("");
+    return `<div class="chart gym-chart-wrap">
+    <svg class="gym-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Evoluci\xF3n de cargas por fecha">
+      ${grid}
+      <line x1="${left}" x2="${left}" y1="${top}" y2="${height - bottom}" class="gym-chart-axis"></line>
+      <line x1="${left}" x2="${width - right}" y1="${height - bottom}" y2="${height - bottom}" class="gym-chart-axis"></line>
+      ${sessionPolyline ? `<polyline points="${sessionPolyline}" class="gym-chart-line"></polyline>` : ""}
+      ${marks}${labels}
+    </svg>
+    <div class="gym-chart-legend"><span><i class="gym-legend-dot"></i>Serie realizada</span><span><i class="gym-legend-observation"></i>Observaci\xF3n hist\xF3rica etiquetada</span></div>
+  </div>`;
+  }
+  function renderObservationHistory(data, ctx2) {
+    if (!data.observationPoints.length) return "";
+    return `<section class="card gym-observations"><div class="section-head"><div><span class="eyebrow">Hist\xF3rico importado</span><h3 class="section-title">Observaciones conservadas</h3></div></div>
+    <div class="stack">${data.observationPoints.map((point) => `<div class="list-row gym-observation-row">
+      <div><strong>${escapeHtml3(ctx2, prettyDate3(ctx2, point.date))}</strong><div class="muted small">${observationLabel(point, ctx2)}${point.granularity === "unknown" ? "" : ""}</div></div>
+      <strong>${escapeHtml3(ctx2, formatWeight(point.weight))}</strong>
+      ${point.note ? `<p class="note">${escapeHtml3(ctx2, point.note)}</p>` : ""}
+    </div>`).join("")}</div>
+    <p class="muted small">Las referencias a discos, m\xE1quina o peso reportado no se comparan con un peso total. La granularidad desconocida se muestra tal como lleg\xF3.</p>
+  </section>`;
+  }
+  function renderEvolution(view3, sessions, ctx2) {
+    const routine = routineById(view3.gymEvolutionRoutine || selectedRoutineId(view3)) || ROUTINES[0];
+    const exerciseId = view3.gymEvolutionExercise && routine.exercises.some((exercise2) => exercise2.id === view3.gymEvolutionExercise) ? view3.gymEvolutionExercise : routine.exercises[0]?.id;
+    const exercise = exerciseById(exerciseId, routine.id) || routine.exercises[0];
+    const reference = VALID_REFERENCES.has(view3.gymEvolutionReference) ? view3.gymEvolutionReference : "total";
+    const data = evolutionData(sessions, exercise?.id, reference);
+    const assisted = exercise?.name?.toLocaleLowerCase("es-MX").includes("asistid");
+    const first = data.first === null ? "Sin datos" : formatWeight(data.first);
+    const latest = data.latest === null ? "Sin datos" : formatWeight(data.latest);
+    const difference = data.difference === null ? "Sin datos" : `${data.difference > 0 ? "+" : ""}${formatWeight(data.difference)}`;
+    return `<div class="gym-evolution-view">
+    <div class="toolbar gym-controls">
+      <label class="field"><span>Rutina</span><select data-change="gym-evolution-routine">${routineOptions(routine.id, ctx2)}</select></label>
+      <label class="field"><span>Ejercicio</span><select data-change="gym-evolution-exercise">${exerciseOptions(routine, exercise?.id, ctx2)}</select></label>
+      <label class="field"><span>Comparar solo</span><select data-change="gym-evolution-reference">${[...VALID_REFERENCES].map((ref) => `<option value="${ref}" ${reference === ref ? "selected" : ""}>${referenceLabel(ref)}</option>`).join("")}</select></label>
+    </div>
+    <div class="section-head"><div><span class="eyebrow">Evoluci\xF3n</span><h2 class="section-title">${escapeHtml3(ctx2, exercise?.name || "Ejercicio")}</h2></div></div>
+    <div class="grid-three gym-metrics">
+      <div class="metric"><span class="muted small">Primera carga</span><strong>${escapeHtml3(ctx2, first)}</strong></div>
+      <div class="metric"><span class="muted small">\xDAltima carga</span><strong>${escapeHtml3(ctx2, latest)}</strong></div>
+      <div class="metric"><span class="muted small">Diferencia en kg</span><strong>${escapeHtml3(ctx2, difference)}</strong></div>
+    </div>
+    <p class="note gym-evolution-rule">${escapeHtml3(ctx2, data.rule)} Solo ${referenceLabel(reference)}. Las observaciones verificadas se muestran etiquetadas, sin inferir series; si hay varias el mismo d\xEDa, la comparaci\xF3n usa la mayor observada. ${assisted || reference === "assistance" ? "En ejercicios asistidos, una menor asistencia puede ser progreso." : ""}</p>
+    ${renderEvolutionChart(data, ctx2)}
+    ${data.sessionPoints.length ? `<section class="panel"><h3>Cargas por serie y fecha</h3>${data.sessionPoints.map((point) => `<div class="list-row"><span><strong>${prettyDate3(ctx2, point.date)}</strong><span class="small muted">${referenceLabel(point.reference)}</span></span><span class="small">${point.weights.map((weight, i) => `Serie ${point.series[i] + 1}: ${formatWeight(weight)}`).join(" \xB7 ")}</span></div>`).join("")}</section>` : ""}
+    ${renderObservationHistory(data, ctx2)}
+  </div>`;
+  }
+  function renderHistorySession(session, ctx2) {
+    const routine = routineById(session.routineId);
+    const rows = [];
+    for (const exercise of routine?.exercises || []) {
+      const sets = Array.isArray(session.sets?.[exercise.id]) ? session.sets[exercise.id] : [];
+      sets.forEach((set, index) => {
+        const normalized = normalizeSet(set);
+        if (!normalized.done && normalized.weight === null) return;
+        rows.push(`<div class="list-row"><span>${escapeHtml3(ctx2, `${exercise.name} \xB7 serie ${index + 1}`)}</span><span>${normalized.done ? "Realizada" : "Sin marcar"} \xB7 ${escapeHtml3(ctx2, formatWeight(normalized.weight))}</span></div>`);
+      });
+    }
+    const observations = Array.isArray(session.observations) ? session.observations : [];
+    const notes = sourceNotesFor(session.sourceNotes);
+    return `<article class="card gym-history-card">
+    <div class="section-head"><div><span class="eyebrow">${escapeHtml3(ctx2, prettyDate3(ctx2, session.date))}</span><h3 class="section-title">${escapeHtml3(ctx2, routine?.name || session.routineId)} \xB7 ${escapeHtml3(ctx2, routine?.title || "")}</h3></div><span class="chip">${session.status === "finished" ? "Terminado" : "Borrador"}</span></div>
+    ${rows.length ? `<div class="stack gym-history-sets">${rows.join("")}</div>` : '<p class="muted small">No hay series marcadas; las pendientes no se marcaron autom\xE1ticamente.</p>'}
+    ${observations.length ? `<div class="stack gym-history-observations"><strong>Observaciones</strong>${observations.map((observation) => `<div class="note">${escapeHtml3(ctx2, `${observation.exerciseId || "Ejercicio"} \xB7 ${formatWeight(observation.weight)} \xB7 ${referenceLabel(observation.reference)}`)}${observation.granularity === "unknown" ? " \xB7 granularidad desconocida" : ""}${observation.note ? ` \xB7 ${escapeHtml3(ctx2, observation.note)}` : ""}</div>`).join("")}</div>` : ""}
+    ${notes.length ? `<div class="note"><strong>Notas de fuente:</strong> ${notes.map((note) => escapeHtml3(ctx2, note)).join(" \xB7 ")}</div>` : ""}
+  </article>`;
+  }
+  function renderHistory(sessions, ctx2) {
+    const ordered = [...sessions].filter(Boolean).sort((a, b) => dateOrder(b.date, a.date));
+    if (!ordered.length) {
+      return `<div class="empty"><strong>A\xFAn no hay historial</strong><span>Termina una sesi\xF3n para conservarla aqu\xED. Las sesiones parciales mantienen \xFAnicamente tus marcas.</span></div>`;
+    }
+    return `<div class="gym-history-view"><div class="section-head"><div><span class="eyebrow">Historial</span><h2 class="section-title">Tus entrenamientos guardados</h2><p class="muted small">Las series omitidas no se convierten en realizadas.</p></div></div><div class="stack">${ordered.map((session) => renderHistorySession(session, ctx2)).join("")}</div></div>`;
+  }
+  function renderGym(ctx2 = {}) {
+    const view3 = viewFor(ctx2);
+    const sessions = sessionsFor(ctx2);
+    const tab = ["entrenar", "evolucion", "historial"].includes(view3.gymTab) ? view3.gymTab : "entrenar";
+    const tabs = [
+      ["entrenar", "Entrenar", "dumbbell"],
+      ["evolucion", "Evoluci\xF3n", "trending-up"],
+      ["historial", "Historial", "history"]
+    ];
+    let body = renderTraining(view3, sessions, ctx2);
+    if (tab === "evolucion") body = renderEvolution(view3, sessions, ctx2);
+    if (tab === "historial") body = renderHistory(sessions, ctx2);
+    return `<section class="gym-module panel" data-module="gym" data-page="gym" style="--accent:${LAVENDER};--soft:${LAVENDER_SOFT};--gym-ink:${LAVENDER_DARK}">
+    <header class="section-head gym-header"><div><span class="eyebrow">Wello \xB7 Gym</span><h1 class="section-title">Entrena a tu ritmo</h1><p class="muted">Registra cargas reales sin perder el contexto de cada rutina.</p></div>${ctx2.img ? ctx2.img("gym", "gym-illustration") : ""}</header>
+    <nav class="tabs gym-tabs" aria-label="Vistas de Gym">${tabs.map(([id, label, iconName]) => `<button type="button" class="tab${id === tab ? " active" : ""}" data-action="gym-tab" data-tab="${id}" aria-selected="${id === tab}">${icon2(ctx2, iconName, 17)}<span>${label}</span></button>`).join("")}</nav>
+    ${body}
+  </section>`;
+  }
+  function datasetOf(data, event, element) {
+    if (data && typeof data === "object" && !data.target && !data.currentTarget) return data;
+    return element?.dataset || event?.target?.dataset || {};
+  }
+  function valueOf(data, event, element) {
+    if (element && "value" in element) return element.value;
+    if (event?.target && "value" in event.target) return event.target.value;
+    return data?.value;
+  }
+  function upsertSession(ctx2, session) {
+    const state2 = stateFor(ctx2);
+    const sessions = state2.personal.sessions;
+    const index = sessions.findIndex((candidate) => candidate && (candidate.id === session.id || sessionKey(candidate.date, candidate.routineId) === session.id));
+    if (index === -1) sessions.push(session);
+    else sessions[index] = session;
+    if (typeof ctx2.save === "function") ctx2.save();
+  }
+  function ensureSession(ctx2, date, routineId) {
+    const sessions = sessionsFor(ctx2);
+    const existing = selectedSession(sessions, date, routineId);
+    return normalizeSession2(existing) || createSession(date, routineId);
+  }
+  function updatePerformedSet(ctx2, data, event, element, patch) {
+    const view3 = viewFor(ctx2);
+    const dataset = datasetOf(data, event, element);
+    const date = dataset.date || selectedDate(ctx2, view3);
+    const routineId = dataset.routineId || selectedRoutineId(view3);
+    const exerciseId = dataset.exerciseId;
+    const setIndex = Number(dataset.setIndex);
+    if (!exerciseId || !Number.isInteger(setIndex)) return;
+    const session = ensureSession(ctx2, date, routineId);
+    const updated = updateSet(session, exerciseId, setIndex, patch);
+    upsertSession(ctx2, updated);
+  }
+  function rerender(ctx2) {
+    if (typeof ctx2.render === "function") ctx2.render();
+  }
+  function registerGym(ctx2 = {}) {
+    if (!ctx2) return;
+    const view3 = () => viewFor(ctx2);
+    const action = (name, handler) => {
+      if (typeof ctx2.action === "function") ctx2.action(name, handler);
+    };
+    const change = (name, handler) => {
+      if (typeof ctx2.change === "function") ctx2.change(name, handler);
+    };
+    action("gym-tab", (data, event, element) => {
+      const dataset = datasetOf(data, event, element);
+      if (["entrenar", "evolucion", "historial"].includes(dataset.tab)) {
+        view3().gymTab = dataset.tab;
+        rerender(ctx2);
+      }
+    });
+    action("gym-routine-card", (data, event, element) => {
+      const dataset = datasetOf(data, event, element);
+      if (!routineById(dataset.routineId)) return;
+      view3().gymRoutine = dataset.routineId;
+      rerender(ctx2);
+    });
+    action("gym-finish", (data, event, element) => {
+      const dataset = datasetOf(data, event, element);
+      const date = dataset.date || selectedDate(ctx2, view3());
+      const routineId = dataset.routineId || selectedRoutineId(view3());
+      const session = ensureSession(ctx2, date, routineId);
+      upsertSession(ctx2, { ...session, status: "finished" });
+      if (typeof ctx2.toast === "function") ctx2.toast("Sesi\xF3n guardada; las series pendientes siguen sin marcar.");
+      rerender(ctx2);
+    });
+    change("gym-date", (data, event, element) => {
+      const nextDate = valueOf(data, event, element);
+      if (!nextDate) return;
+      view3().gymDate = nextDate;
+      rerender(ctx2);
+    });
+    change("gym-routine", (data, event, element) => {
+      const nextRoutine = valueOf(data, event, element);
+      if (!routineById(nextRoutine)) return;
+      view3().gymRoutine = nextRoutine;
+      rerender(ctx2);
+    });
+    change("gym-evolution-routine", (data, event, element) => {
+      const nextRoutine = valueOf(data, event, element);
+      const routine = routineById(nextRoutine);
+      if (!routine) return;
+      view3().gymEvolutionRoutine = nextRoutine;
+      view3().gymEvolutionExercise = routine.exercises[0]?.id;
+      rerender(ctx2);
+    });
+    change("gym-evolution-exercise", (data, event, element) => {
+      const nextExercise = valueOf(data, event, element);
+      if (!EXERCISES_BY_ID[nextExercise]) return;
+      view3().gymEvolutionExercise = nextExercise;
+      rerender(ctx2);
+    });
+    change("gym-reference", (data, event, element) => {
+      const dataset = datasetOf(data, event, element);
+      const reference = valueOf(data, event, element);
+      if (!VALID_REFERENCES.has(reference)) return;
+      const session = ensureSession(ctx2, selectedDate(ctx2, view3()), selectedRoutineId(view3()));
+      session.weightReferences = { ...session.weightReferences || {}, [dataset.exerciseId]: reference };
+      upsertSession(ctx2, session);
+    });
+    change("gym-evolution-reference", (data, event, element) => {
+      view3().gymEvolutionReference = valueOf(data, event, element);
+      rerender(ctx2);
+    });
+    change("gym-set-weight", (data, event, element) => {
+      updatePerformedSet(ctx2, data, event, element, { weight: valueOf(data, event, element) });
+    });
+    change("gym-set-done", (data, event, element) => {
+      const checked = element ? element.checked : event?.target?.checked;
+      updatePerformedSet(ctx2, data, event, element, { done: checked === true });
     });
   }
 
@@ -27537,41 +27569,51 @@
   registerFoods(ctx);
   registerCalendar(ctx);
   registerHouseholds(ctx);
+  function homeEventRow(e, label) {
+    return `<button type="button" class="list-row home-event" data-action="home-event" data-id="${esc(e.id)}"><span class="upcoming-date" style="background:${eventColors(e).soft}">${label}</span><span><strong>${esc(e.title)}</strong><span class="small muted">${esc(e.time || "Todo el d\xEDa")}${e.note ? " \xB7 " + esc(e.note) : ""}</span></span>${icon3("chevron-right", 18)}</button>`;
+  }
+  function dateLabel(date) {
+    return `${Number(date.slice(-2))}<small>${dateObject(date).toLocaleDateString("es-MX", { month: "short" })}</small>`;
+  }
   function homePage() {
     const date = today();
     const habits = getHomeHabits(state, date);
-    const events = deriveEvents(state, date, addDays(date, 14)).filter((e) => ["mascotas", "citas"].includes(e.type)).slice(0, 4);
-    const cards = [
-      { route: "habitos", title: "Mis h\xE1bitos", text: "Peque\xF1os pasos, a mi ritmo", asset: "seed", color: "pink" },
-      { route: "mascotas", title: "Mis mascotas", text: "Cuidar de quienes me cuidan", asset: "dog", color: "yellow" },
-      { route: "alimentos", title: "Mis alimentos", text: "Del refri a la lista del s\xFAper", asset: "food", color: "aqua" },
-      { route: "gym", title: "Mi gym", text: "Mi fuerza a trav\xE9s del tiempo", asset: "gym", color: "lavender" }
-    ];
+    const todayItems = getHomeToday(state, date);
+    const upcomingItems = getHomeUpcoming(state, date);
+    view2.homeEvents = [...todayItems, ...upcomingItems];
+    const shopping = getHomeShopping(state);
     const habitRows = habits.map((h) => {
       const progress = habitProgress(h, date);
       return `<div class="compact-habit"><span>${esc(h.name)}</span><button type="button" class="daily-check ${progress.done ? "done" : ""}" data-action="home-habit" data-id="${h.id}" aria-label="${h.type === "quantity" ? "Registrar cantidad de" : "Marcar o desmarcar"} ${esc(h.name)}" aria-pressed="${progress.done}">${icon3("check", 17)}</button></div>`;
     }).join("");
     const emptyHabits = `<div class="home-empty-habit"><span class="small muted">Un h\xE1bito chiquito puede cambiar tu d\xEDa.</span><h3>Tu primer paso empieza aqu\xED.</h3><p>Leer, tomar agua, salir a caminar.<br>T\xFA eliges qu\xE9 y cu\xE1ndo.</p>${btn("Crear un h\xE1bito", "habit-new", "", "secondary")}${img("seed")}</div>`;
-    const upcoming = events.length ? events.map((e) => `<div class="list-row"><span class="upcoming-date" style="background:${eventColors(e).soft}">${Number(e.date.slice(-2))}<small>${dateObject(e.date).toLocaleDateString("es-MX", { month: "short" })}</small></span><span><strong>${esc(e.title)}</strong><span class="small muted">${esc(e.time || "Todo el d\xEDa")}</span></span></div>`).join("") : `<div class="calm-space">${icon3("calendar-heart", 40)}<h3>Espacio para lo que importa.</h3><p>Agrega tus citas y los pr\xF3ximos<br>cuidados de tus mascotas.</p>${btn("Ver mi calendario", "nav", 'data-route="calendario"', "ghost")}</div>`;
+    const todayRows = todayItems.length ? todayItems.map((e) => homeEventRow(e, e.when)).join("") : `<p class="small muted home-today-empty">Nada pendiente de citas ni mascotas para hoy y ma\xF1ana.</p>`;
+    const shoppingText = !shopping.pending ? "Sin pendientes" : `${shopping.pending} ${shopping.pending === 1 ? "pendiente" : "pendientes"}${shopping.subtotal != null ? " \xB7 aprox. " + ctx.money(shopping.subtotal) : ""}${shopping.unpriced && shopping.subtotal != null ? ` + ${shopping.unpriced} sin precio` : ""}`;
+    const upcoming = upcomingItems.length ? upcomingItems.map((e) => homeEventRow(e, dateLabel(e.date))).join("") : `<div class="calm-space">${icon3("calendar-heart", 40)}<h3>Espacio para lo que importa.</h3><p>Agrega tus citas y los pr\xF3ximos<br>cuidados de tus mascotas.</p>${btn("Ver mi calendario", "nav", 'data-route="calendario"', "ghost")}</div>`;
     return `
     <div class="page-heading home-heading">
       <div><h1>Qu\xE9 bueno tenerte aqu\xED.</h1><p>Hoy tambi\xE9n es un buen d\xEDa para cuidarte.</p></div>
       <span class="date-badge">${icon3("calendar-days", 18)}${(/* @__PURE__ */ new Date()).toLocaleDateString("es-MX", { day: "numeric", month: "long" })}</span>
     </div>
-    <section class="welcome-card">
+    <section class="home-today" aria-labelledby="home-today-title">
+      <div class="section-head"><h2 id="home-today-title">Hoy</h2></div>
+      <div class="home-bottom">
+        <section class="panel home-habits">
+          <div class="section-head"><h2>H\xE1bitos de hoy</h2></div>
+          <div class="home-habits-list">${habitRows || emptyHabits}</div>
+          <div class="home-habits-footer">${btn("Ver todos mis h\xE1bitos " + icon3("arrow-up-right", 16), "nav", 'data-route="habitos"', "secondary")}</div>
+        </section>
+        <div class="home-today-side">
+          <section class="panel home-agenda"><div class="section-head"><h2>Hoy y ma\xF1ana</h2><button class="text-link" data-action="nav" data-route="calendario" aria-label="Abrir calendario">${icon3("arrow-up-right", 18)}</button></div>${todayRows}</section>
+          <button type="button" class="home-shopping aqua" data-action="home-shopping"><span class="home-shopping-icon">${icon3("shopping-cart", 22)}</span><span><strong>S\xFAper</strong><span class="small">${esc(shoppingText)}</span></span>${icon3("chevron-right", 18)}</button>
+        </div>
+      </div>
+    </section>
+    <section class="welcome-card compact">
       <div class="welcome-text"><span class="pill">Tu bienestar, a tu ritmo</span><h2>Un poquito para ti.<br>Un poquito para tu hogar.</h2>${btn("\xBFC\xF3mo me siento hoy? " + icon3("arrow-up-right", 17), "mood-open", "", "dark")}</div>
       <div class="welcome-art">${img("meditation")}</div>
     </section>
-    <div class="section-head"><h2>Mi peque\xF1o mundo</h2></div>
-    <div class="module-cards">${cards.map((c) => `<button class="module-card ${c.color}" data-action="nav" data-route="${c.route}"><div class="module-icon">${img(c.asset)}</div><h3>${c.title}</h3><div class="row between"><span>${c.text}</span>${icon3("arrow-right", 20)}</div></button>`).join("")}</div>
-    <div class="home-bottom">
-      <section class="panel home-habits">
-        <div class="section-head"><h2>H\xE1bitos de hoy</h2></div>
-        <div class="home-habits-list">${habitRows || emptyHabits}</div>
-        <div class="home-habits-footer">${btn("Ver todos mis h\xE1bitos " + icon3("arrow-up-right", 16), "nav", 'data-route="habitos"', "secondary")}</div>
-      </section>
-      <section class="panel upcoming"><div class="section-head"><h2>Lo que viene</h2><button class="text-link" data-action="nav" data-route="calendario" aria-label="Abrir calendario">${icon3("arrow-up-right", 18)}</button></div>${upcoming}</section>
-    </div>
+    <section class="panel upcoming home-upcoming"><div class="section-head"><h2>Lo que viene</h2><button class="text-link" data-action="nav" data-route="calendario" aria-label="Abrir calendario">${icon3("arrow-up-right", 18)}</button></div>${upcoming}</section>
     <div class="gentle-note">${icon3("heart", 16)} A veces cuidarte es hacer menos, pero con m\xE1s cari\xF1o.</div>`;
   }
   function dataPage() {
@@ -27612,6 +27654,21 @@
   ctx.action("nav", (d) => navigate(d.route));
   ctx.action("modal-close", closeModal);
   ctx.action("home-habit", (d) => toggleHabit(ctx, d.id));
+  ctx.action("home-shopping", () => {
+    view2.foodTab = "shopping";
+    navigate("alimentos");
+  });
+  ctx.action("home-event", (d) => {
+    const e = (view2.homeEvents || []).find((x) => x.id === d.id);
+    if (!e) return;
+    if (e.source === "care") {
+      view2.petId = e.sourceId;
+      navigate("mascotas");
+      return;
+    }
+    view2.calendarEvents = view2.homeEvents;
+    actions.get("calendar-event")?.({ id: e.id });
+  });
   ctx.action("home-new", () => modal("Un nuevo hogar", field3("Nombre", "name", "", "text", 'required maxlength="80" placeholder="Casa, departamento, familia\u2026"'), (d) => {
     const name = d.name.trim();
     if (!name) return false;
