@@ -9,7 +9,7 @@ export function validTime(value) { return typeof value==='string' && /^(?:[01]\d
 export function weekStart(date) { const d=dateObject(date); return addDays(date,-((d.getDay()+6)%7)); }
 export function uid() { return globalThis.crypto?.randomUUID?.() || `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`; }
 export function esc(value='') { return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-export function newHome(name='Mi hogar',id=uid()) { return {id,name,habits:[],pets:[],inventory:[],shopping:[],purchases:[],stores:[]}; }
+export function newHome(name='Mi hogar',id=uid()) { return {id,name,habits:[],pets:[],inventory:[],shopping:[],purchases:[],stores:[],chores:[],people:[]}; }
 export function initialState() { const h=newHome(); return {version:VERSION,personal:{sessions:[],habits:[],moods:[],appointments:[]},households:[h],activeHousehold:h.id}; }
 export function visibleHabits(state) { return [...state.personal.habits.map(h=>({...h,scope:'personal'})),...(state.households.find(h=>h.id===state.activeHousehold)?.habits||[]).map(h=>({...h,scope:'home'}))]; }
 export function scheduled(h,date) {
@@ -48,6 +48,9 @@ export function validateState(data) {
   for(const h of data.households) {
     if(!h||typeof h.id!=='string'||typeof h.name!=='string') throw Error('Un hogar no tiene identificador o nombre.');
     for(const k of ['habits','pets','inventory','shopping','purchases','stores']) { if(!Array.isArray(h[k]))throw Error(`La colección ${k} no es válida.`); idLists.push(h[k]); }
+    for(const k of ['chores','people']) { if(h[k]===undefined)continue; if(!Array.isArray(h[k]))throw Error(`La colección ${k} no es válida.`); idLists.push(h[k]); }
+    for(const p of h.people||[]) if(!p||typeof p.name!=='string'||!p.name.trim()||p.name.length>60) throw Error('Un nombre del hogar no es válido.');
+    for(const c of h.chores||[]) { if(!c||typeof c.title!=='string'||!c.title.trim()||!validDate(c.startDate)||!['once','daily','weekdays','interval','monthly'].includes(c.frequency)) throw Error('Una tarea del hogar no es válida.'); if(c.done!==undefined&&(!c.done||typeof c.done!=='object'||Array.isArray(c.done))) throw Error('Los registros de una tarea no son válidos.'); }
   }
   for(const records of idLists) for(const r of records) { if(!r||typeof r!=='object'||typeof r.id!=='string'||!r.id||r.id.length>200||!/^[-A-Za-z0-9._:]+$/.test(r.id))throw Error('Un registro no tiene un identificador estable.'); }
   const unique = (records,label) => { if(new Set(records.map(r=>r.id)).size!==records.length)throw Error(`Hay identificadores repetidos en ${label}; revisa la copia sin sobrescribirlos.`); };
@@ -113,7 +116,7 @@ export function migrateBackup(input,targetHomeId) {
     const payload=raw.data||raw.home||raw;
     const home={...newHome(payload.name||'Hogar importado',targetHomeId||payload.id||uid()),...payload};
     home.id=targetHomeId||payload.id||home.id;
-    for(const k of ['habits','pets','inventory','shopping','purchases','stores'])home[k]=home[k]||[];
+    for(const k of ['habits','pets','inventory','shopping','purchases','stores','chores','people'])home[k]=home[k]||[];
     if(home.habits.some(h=>!h.startDate))throw Error('Este archivo antiguo contiene hábitos sin fecha de inicio: revisa antes de importar.');
     const out=initialState();out.households=[home];return {data:out,partial:'home',warnings:['El hogar de destino se elige explícitamente; no concede acceso en la nube.']};
   }
@@ -122,7 +125,7 @@ export function migrateBackup(input,targetHomeId) {
   out.personal={sessions:[],habits:[],moods:[],appointments:[],...out.personal};
   out.personal.sessions=out.personal.sessions.map(normalizeSession);
   out.personal.moods=out.personal.moods.map(m=>({...m,id:`mood:${m.date}`,note:m.note||''}));
-  for(const h of out.households)for(const k of ['habits','pets','inventory','shopping','purchases','stores'])h[k]=h[k]||[];
+  for(const h of out.households)for(const k of ['habits','pets','inventory','shopping','purchases','stores','chores','people'])h[k]=h[k]||[];
   out.version=VERSION;return {data:out,partial:null,warnings:[]};
 }
 export function importBackup(current,input,options={}) {
@@ -136,7 +139,7 @@ export function importBackup(current,input,options={}) {
   if(partial!=='gym')for(const h of data.households){
     let dest=next.households.find(x=>x.id===h.id);
     if(!dest){dest=newHome(h.name,h.id);next.households.push(dest);report.added++;}
-    for(const k of ['habits','pets','inventory','shopping','purchases','stores'])merge(dest[k],h[k]);
+    for(const k of ['habits','pets','inventory','shopping','purchases','stores','chores','people']){dest[k]=dest[k]||[];merge(dest[k],h[k]||[]);}
   }
   validateState(next);return {state:next,report};
 }

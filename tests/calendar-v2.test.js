@@ -15,7 +15,7 @@ test('cada evento usa el color de su categoría; hábitos conservan su icono pro
  const events=deriveEvents(fixture(),'2026-11-03','2026-11-03');
  const habit=events.find(e=>e.source==='habit');assert.equal(habit.icon,'book-open');assert.equal(eventColors(habit).color,CALENDAR_PALETTE.habitos.color);assert.equal(habit.color,COLORS[1]);
  for(const type of ['gym','mascotas','citas'])assert.equal(eventColors(events.find(e=>e.type===type)).color,CALENDAR_PALETTE[type].color);
- assert.equal(new Set(Object.values(CALENDAR_PALETTE).map(p=>p.color)).size,4);
+ assert.equal(new Set(Object.values(CALENDAR_PALETTE).map(p=>p.color)).size,5);
 });
 test('exportar sólo mascotas o sólo hábitos no contiene otras categorías',()=>{
  const events=deriveEvents(fixture(),'2026-11-01','2026-11-30');
@@ -71,5 +71,5 @@ test('gym muestra parcial, completo u omite una sesión sin series hechas',()=>{
 test('el resumen del día cuenta sólo lo registrado',()=>{
  const state=fixture();state.personal.moods.push({id:'mood:2026-11-03',date:'2026-11-03',mood:'feliz',note:''});
  const s=summarizeDay(deriveEvents(state,'2026-11-03','2026-11-03'));
- assert.deepEqual(s,{habits:1,partial:0,gym:1,mood:true,pets:1});
+ assert.deepEqual(s,{habits:1,partial:0,gym:1,mood:true,pets:1,chores:0});
 });

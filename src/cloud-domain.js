@@ -357,7 +357,7 @@ export function bootstrapRemoteState(baseState, remote, householdMappings = {}) 
   const currentHouseholds = Array.isArray(state.households) ? state.households : [];
   const remoteEntries = Object.entries(remote?.households || {}).filter(([id, value]) => isUuid(id) && isObject(remoteHouseholdData(value)));
   const mappedByRemote = new Map(Object.entries(householdMappings).filter(([, remoteId]) => isUuid(remoteId)).map(([localId, remoteId]) => [remoteId, localId]));
-  const meaningful = (home) => ['habits', 'pets', 'inventory', 'shopping', 'purchases', 'stores'].some((key) => Array.isArray(home?.[key]) && home[key].length > 0);
+  const meaningful = (home) => ['habits', 'pets', 'inventory', 'shopping', 'purchases', 'stores', 'chores', 'people'].some((key) => Array.isArray(home?.[key]) && home[key].length > 0);
   const homePlaceholder = currentHouseholds.length === 1 && !meaningful(currentHouseholds[0]);
   const currentPersonal = isObject(state.personal) ? state.personal : {};
   const personalHasData = Object.entries(currentPersonal).some(([key, value]) => {

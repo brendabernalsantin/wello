@@ -1,6 +1,7 @@
 import { visibleHabits, scheduled, habitProgress, addDays } from '../core.js';
 import { deriveEvents } from './calendar.js';
 import { estimateShopping } from './foods.js';
+import { choresForDay } from './chores.js';
 
 export const HOME_HABIT_LIMIT = 4;
 export const HOME_UPCOMING_LIMIT = 4;
@@ -45,4 +46,14 @@ export function getHomeShopping(state) {
   const home = activeHome(state);
   const estimate = estimateShopping(home || {});
   return { pending: estimate.pendingCount, subtotal: estimate.subtotal, unpriced: estimate.unpricedCount };
+}
+
+/** Tareas del hogar de hoy (con atrasadas) y de mañana, sin hechas de mañana. */
+export function getHomeChores(state, date) {
+  const home = activeHome(state);
+  const tomorrow = addDays(date, 1);
+  return [
+    ...choresForDay(home, date, date).map(row => ({ ...row, when: 'Hoy' })),
+    ...choresForDay(home, tomorrow, date).filter(row => !row.done).map(row => ({ ...row, when: 'Mañana' })),
+  ];
 }

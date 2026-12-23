@@ -43,6 +43,8 @@
 @media(max-width:600px){.welcome-card.compact{min-height:230px}.welcome-card.compact .welcome-art{height:130px;width:130px}.welcome-card.compact .welcome-art img{width:130px}.home-shopping{padding:16px}}
 /* Calendario · registro por día (revisión dic 2026) */
 .calendar-event.partial{border-left-style:dashed}.calendar-event.partial .event-symbol{opacity:.6}.calendar-event.partial strong{color:#5E6A72}.day-summary{background:#F6F8FA;border-radius:12px;padding:10px 14px;margin:12px 0 4px;font-size:12px;color:#44525C}
+/* Tareas del hogar */
+.dot.type-tareas{background:#7DB83F}.calendar-event.type-tareas .event-symbol{background:#E8F1DC}.lime{background:#E8F1DC;color:#3F6420}.home-shopping.lime{color:#3F6420}.chore-row>span{display:flex;flex-direction:column;min-width:0}.chore-row.overdue strong{color:#9A3B2E}.home-chores{border-top:1px solid #E9EEEC;margin-top:6px;padding-top:12px}.home-chores h3{font-size:14px}.home-chores .btn{min-height:34px;font-size:11px}.chores-top{margin:0 0 22px}
 
 /* Hábitos v2: una lista ligera, con el registro al frente y sin tarjetas amplias. */
 .habit-list {
@@ -23505,7 +23507,7 @@
     return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   }
   function newHome(name = "Mi hogar", id = uid()) {
-    return { id, name, habits: [], pets: [], inventory: [], shopping: [], purchases: [], stores: [] };
+    return { id, name, habits: [], pets: [], inventory: [], shopping: [], purchases: [], stores: [], chores: [], people: [] };
   }
   function initialState() {
     const h = newHome();
@@ -23559,6 +23561,16 @@
         if (!Array.isArray(h[k])) throw Error(`La colecci\xF3n ${k} no es v\xE1lida.`);
         idLists.push(h[k]);
       }
+      for (const k of ["chores", "people"]) {
+        if (h[k] === void 0) continue;
+        if (!Array.isArray(h[k])) throw Error(`La colecci\xF3n ${k} no es v\xE1lida.`);
+        idLists.push(h[k]);
+      }
+      for (const p of h.people || []) if (!p || typeof p.name !== "string" || !p.name.trim() || p.name.length > 60) throw Error("Un nombre del hogar no es v\xE1lido.");
+      for (const c of h.chores || []) {
+        if (!c || typeof c.title !== "string" || !c.title.trim() || !validDate(c.startDate) || !["once", "daily", "weekdays", "interval", "monthly"].includes(c.frequency)) throw Error("Una tarea del hogar no es v\xE1lida.");
+        if (c.done !== void 0 && (!c.done || typeof c.done !== "object" || Array.isArray(c.done))) throw Error("Los registros de una tarea no son v\xE1lidos.");
+      }
     }
     for (const records of idLists) for (const r of records) {
       if (!r || typeof r !== "object" || typeof r.id !== "string" || !r.id || r.id.length > 200 || !/^[-A-Za-z0-9._:]+$/.test(r.id)) throw Error("Un registro no tiene un identificador estable.");
@@ -23568,11 +23580,11 @@
     };
     for (const records of idLists) unique(records, "una colecci\xF3n");
     unique(data.households, "hogares");
-    for (const home of data.households) unique([...data.personal.habits, ...home.habits], "h\xE1bitos personales y del hogar");
+    for (const home2 of data.households) unique([...data.personal.habits, ...home2.habits], "h\xE1bitos personales y del hogar");
     if (new Set(data.personal.sessions.map((s) => `${s.date}:${s.routineId}`)).size !== data.personal.sessions.length) throw Error("Hay sesiones repetidas por fecha y rutina.");
     if (new Set(data.personal.moods.map((m) => m.date)).size !== data.personal.moods.length) throw Error("Hay moods repetidos por fecha.");
-    for (const home of data.households) {
-      for (const pet of home.pets) {
+    for (const home2 of data.households) {
+      for (const pet of home2.pets) {
         if (typeof pet.name !== "string" || typeof pet.type !== "string" || pet.birthday && !validDate(pet.birthday)) throw Error("Un perfil de mascota no es v\xE1lido.");
         if (pet.sex != null && !["female", "male", "unknown"].includes(pet.sex)) throw Error("El sexo registrado de una mascota no es v\xE1lido.");
         if (!validPetPhoto(pet.photo)) throw Error("La foto debe ser una imagen local JPEG, PNG o WebP de hasta 350 KB.");
@@ -23583,9 +23595,9 @@
           if (a.type === "heat" && a.endDate && (!validDate(a.endDate) || a.endDate < a.date)) throw Error("El final del celo no puede ser anterior al inicio.");
         }
       }
-      for (const item of home.inventory) if (typeof item.name !== "string" || !Number.isFinite(Number(item.quantity ?? item.stock)) || Number(item.quantity ?? item.stock) < 0 || item.expiration && !validDate(item.expiration)) throw Error("Un alimento del inventario no es v\xE1lido.");
-      for (const item of home.shopping) if (typeof item.name !== "string" || !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0) throw Error("Un rengl\xF3n del s\xFAper no es v\xE1lido.");
-      for (const purchase of home.purchases) if (!validDate(purchase.date) || purchase.total != null && (!Number.isFinite(purchase.total) || purchase.total < 0) || purchase.lines && !Array.isArray(purchase.lines)) throw Error("Una compra tiene formato inv\xE1lido.");
+      for (const item of home2.inventory) if (typeof item.name !== "string" || !Number.isFinite(Number(item.quantity ?? item.stock)) || Number(item.quantity ?? item.stock) < 0 || item.expiration && !validDate(item.expiration)) throw Error("Un alimento del inventario no es v\xE1lido.");
+      for (const item of home2.shopping) if (typeof item.name !== "string" || !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0) throw Error("Un rengl\xF3n del s\xFAper no es v\xE1lido.");
+      for (const purchase of home2.purchases) if (!validDate(purchase.date) || purchase.total != null && (!Number.isFinite(purchase.total) || purchase.total < 0) || purchase.lines && !Array.isArray(purchase.lines)) throw Error("Una compra tiene formato inv\xE1lido.");
     }
     for (const s of data.personal.sessions) {
       if (!validDate(s.date) || !s.routineId || !s.sets || typeof s.sets !== "object") throw Error("Una sesi\xF3n tiene formato inv\xE1lido.");
@@ -23636,12 +23648,12 @@
     }
     if (format === "forma-home-v1" || format === "wello-home-v1") {
       const payload = raw.data || raw.home || raw;
-      const home = { ...newHome(payload.name || "Hogar importado", targetHomeId || payload.id || uid()), ...payload };
-      home.id = targetHomeId || payload.id || home.id;
-      for (const k of ["habits", "pets", "inventory", "shopping", "purchases", "stores"]) home[k] = home[k] || [];
-      if (home.habits.some((h) => !h.startDate)) throw Error("Este archivo antiguo contiene h\xE1bitos sin fecha de inicio: revisa antes de importar.");
+      const home2 = { ...newHome(payload.name || "Hogar importado", targetHomeId || payload.id || uid()), ...payload };
+      home2.id = targetHomeId || payload.id || home2.id;
+      for (const k of ["habits", "pets", "inventory", "shopping", "purchases", "stores", "chores", "people"]) home2[k] = home2[k] || [];
+      if (home2.habits.some((h) => !h.startDate)) throw Error("Este archivo antiguo contiene h\xE1bitos sin fecha de inicio: revisa antes de importar.");
       const out2 = initialState();
-      out2.households = [home];
+      out2.households = [home2];
       return { data: out2, partial: "home", warnings: ["El hogar de destino se elige expl\xEDcitamente; no concede acceso en la nube."] };
     }
     const out = raw.data || raw;
@@ -23649,7 +23661,7 @@
     out.personal = { sessions: [], habits: [], moods: [], appointments: [], ...out.personal };
     out.personal.sessions = out.personal.sessions.map(normalizeSession);
     out.personal.moods = out.personal.moods.map((m) => ({ ...m, id: `mood:${m.date}`, note: m.note || "" }));
-    for (const h of out.households) for (const k of ["habits", "pets", "inventory", "shopping", "purchases", "stores"]) h[k] = h[k] || [];
+    for (const h of out.households) for (const k of ["habits", "pets", "inventory", "shopping", "purchases", "stores", "chores", "people"]) h[k] = h[k] || [];
     out.version = VERSION;
     return { data: out, partial: null, warnings: [] };
   }
@@ -23681,7 +23693,10 @@
         next.households.push(dest);
         report.added++;
       }
-      for (const k of ["habits", "pets", "inventory", "shopping", "purchases", "stores"]) merge(dest[k], h[k]);
+      for (const k of ["habits", "pets", "inventory", "shopping", "purchases", "stores", "chores", "people"]) {
+        dest[k] = dest[k] || [];
+        merge(dest[k], h[k] || []);
+      }
     }
     validateState(next);
     return { state: next, report };
@@ -23771,11 +23786,11 @@
   function source(ctx2, id) {
     const state2 = typeof ctx2?.state === "function" ? ctx2.state() : {};
     const personal = state2?.personal?.habits || [];
-    const home = typeof ctx2?.home === "function" ? ctx2.home()?.habits || [] : [];
+    const home2 = typeof ctx2?.home === "function" ? ctx2.home()?.habits || [] : [];
     const personalHabit = personal.find((h) => h.id === id);
     if (personalHabit) return { habit: personalHabit, list: personal, scope: "personal" };
-    const homeHabit = home.find((h) => h.id === id);
-    return homeHabit ? { habit: homeHabit, list: home, scope: "home" } : null;
+    const homeHabit = home2.find((h) => h.id === id);
+    return homeHabit ? { habit: homeHabit, list: home2, scope: "home" } : null;
   }
   function defaultHabit(ctx2) {
     return {
@@ -23845,18 +23860,18 @@
     const frequency = formFrequency(form);
     const type = formType(form);
     const frequencyGroups = form.querySelectorAll?.("[data-frequency-group]") || [];
-    [...frequencyGroups].forEach((group) => {
-      const active = group.dataset.frequencyGroup === frequency;
-      group.hidden = !active;
-      [...group.querySelectorAll?.("input,select,textarea") || []].forEach((field4) => {
+    [...frequencyGroups].forEach((group2) => {
+      const active = group2.dataset.frequencyGroup === frequency;
+      group2.hidden = !active;
+      [...group2.querySelectorAll?.("input,select,textarea") || []].forEach((field4) => {
         field4.disabled = !active;
       });
     });
     const typeGroups = form.querySelectorAll?.("[data-type-group]") || [];
-    [...typeGroups].forEach((group) => {
-      const active = group.dataset.typeGroup === type;
-      group.hidden = !active;
-      [...group.querySelectorAll?.("input,select,textarea") || []].forEach((field4) => {
+    [...typeGroups].forEach((group2) => {
+      const active = group2.dataset.typeGroup === type;
+      group2.hidden = !active;
+      [...group2.querySelectorAll?.("input,select,textarea") || []].forEach((field4) => {
         field4.disabled = !active;
       });
     });
@@ -24262,11 +24277,11 @@
     return typeof ctx2?.esc === "function" ? ctx2.esc(value ?? "") : escapeHtml(value);
   }
   function getHome(ctx2) {
-    const home = typeof ctx2?.home === "function" ? ctx2.home() : ctx2?.home;
-    return home && typeof home === "object" ? home : {};
+    const home2 = typeof ctx2?.home === "function" ? ctx2.home() : ctx2?.home;
+    return home2 && typeof home2 === "object" ? home2 : {};
   }
-  function petsOf(home) {
-    return Array.isArray(home.pets) ? home.pets : [];
+  function petsOf(home2) {
+    return Array.isArray(home2.pets) ? home2.pets : [];
   }
   function idFor(ctx2, prefix = "pet") {
     if (typeof ctx2?.id === "function") return ctx2.id();
@@ -24348,8 +24363,8 @@
     if (typeof ctx2?.confirm === "function") return ctx2.confirm(message, callback);
     callback();
   }
-  function findPet(home, id) {
-    return petsOf(home).find((pet) => String(pet.id) === String(id));
+  function findPet(home2, id) {
+    return petsOf(home2).find((pet) => String(pet.id) === String(id));
   }
   function cloneValue(value) {
     try {
@@ -24471,8 +24486,8 @@
   </article>`;
   }
   function renderPets(ctx2) {
-    const home = getHome(ctx2);
-    const pets = petsOf(home);
+    const home2 = getHome(ctx2);
+    const pets = petsOf(home2);
     const image = typeof ctx2?.img === "function" ? ctx2.img("dog", "module-hero-art") : petIcon(ctx2, "paw-print", 80);
     return `<main class="module pets-module" data-page="mascotas" style="--accent:#FFCE54;--soft:#FFF4CC">
     <section class="panel module-hero"><div><p class="eyebrow">Mascotas</p><h1 class="section-title">Cuidados con cari\xF1o</h1><p class="muted">Perfiles, actividades y tratamientos de cada animal, separados por mascota y por hogar.</p><div class="row">${button(ctx2, "Nueva mascota", "pet-add", "", "primary")}</div></div>${image}</section>
@@ -24553,11 +24568,11 @@
       if (typeof ctx2?.toast === "function") ctx2.toast("La foto no tiene un formato local v\xE1lido.");
       return false;
     }
-    const home = getHome(ctx2);
-    const pets = petsOf(home);
+    const home2 = getHome(ctx2);
+    const pets = petsOf(home2);
     const beforePets = cloneValue(pets);
     if (editing) {
-      const target = findPet(home, pet.id);
+      const target = findPet(home2, pet.id);
       if (!target) return false;
       const before = cloneValue(target);
       target.name = name;
@@ -24578,9 +24593,9 @@
     const newPet = normalizePet(ctx2, { name, type, birthday: formValue2(fields, "birthday"), sex });
     if (draft.photo) newPet.photo = draft.photo;
     pets.push(newPet);
-    home.pets = pets;
+    home2.pets = pets;
     const saved = saveAndRender(ctx2, "Mascota agregada.", () => {
-      home.pets = beforePets;
+      home2.pets = beforePets;
     });
     if (saved) draft.closed = true;
     return saved;
@@ -24667,8 +24682,8 @@
         if (typeof ctx2?.toast === "function") ctx2.toast("Escribe el alimento.");
         return false;
       }
-      const home = getHome(ctx2);
-      const targetPet = findPet(home, pet.id);
+      const home2 = getHome(ctx2);
+      const targetPet = findPet(home2, pet.id);
       if (!targetPet) return false;
       targetPet.activities = Array.isArray(targetPet.activities) ? targetPet.activities : [];
       const selectedTrickId = formValue2(fields, "trickId");
@@ -24735,8 +24750,8 @@
         if (typeof ctx2?.toast === "function") ctx2.toast("Escribe el medicamento y la fecha.");
         return false;
       }
-      const home = getHome(ctx2);
-      const targetPet = findPet(home, pet.id);
+      const home2 = getHome(ctx2);
+      const targetPet = findPet(home2, pet.id);
       if (!targetPet) return false;
       targetPet.activities = Array.isArray(targetPet.activities) ? targetPet.activities : [];
       if (!editing && !targetPet.needsCare) {
@@ -24775,8 +24790,8 @@
         if (typeof ctx2?.toast === "function") ctx2.toast("Escribe el nombre del truco.");
         return false;
       }
-      const home = getHome(ctx2);
-      const targetPet = findPet(home, pet.id);
+      const home2 = getHome(ctx2);
+      const targetPet = findPet(home2, pet.id);
       if (!targetPet) return false;
       targetPet.tricks = Array.isArray(targetPet.tricks) ? targetPet.tricks : [];
       const before = cloneValue(targetPet.tricks);
@@ -24808,14 +24823,14 @@
     registerAction(ctx2, "pet-add", () => openPetModal(ctx2));
     registerAction(ctx2, "pet-edit", (data) => openPetModal(ctx2, findPet(getHome(ctx2), data?.id || data?.petId)));
     registerAction(ctx2, "pet-delete", (data) => {
-      const home = getHome(ctx2);
-      const pet = findPet(home, data?.id || data?.petId);
+      const home2 = getHome(ctx2);
+      const pet = findPet(home2, data?.id || data?.petId);
       if (!pet) return;
       confirm(ctx2, `\xBFEliminar a ${pet.name || "esta mascota"} y su historial?`, () => {
-        const before = cloneValue(petsOf(home));
-        home.pets = petsOf(home).filter((item) => String(item.id) !== String(pet.id));
+        const before = cloneValue(petsOf(home2));
+        home2.pets = petsOf(home2).filter((item) => String(item.id) !== String(pet.id));
         saveAndRender(ctx2, "Mascota eliminada.", () => {
-          home.pets = before;
+          home2.pets = before;
         });
       });
     });
@@ -24849,8 +24864,8 @@
       if (pet && pet.needsCare) openMedicationModal(ctx2, pet);
     });
     registerAction(ctx2, "pet-activity-edit", (data) => {
-      const home = getHome(ctx2);
-      const pet = findPet(home, data?.petId || data?.id);
+      const home2 = getHome(ctx2);
+      const pet = findPet(home2, data?.petId || data?.id);
       const activityId = data?.activityId || data?.id;
       const activity = pet?.activities?.find((item) => String(item.id) === String(activityId));
       if (pet && activity) {
@@ -24859,8 +24874,8 @@
       }
     });
     registerAction(ctx2, "pet-activity-delete", (data) => {
-      const home = getHome(ctx2);
-      const pet = findPet(home, data?.petId);
+      const home2 = getHome(ctx2);
+      const pet = findPet(home2, data?.petId);
       if (!pet) return;
       const activity = pet.activities?.find((item) => String(item.id) === String(data?.id));
       if (!activity) return;
@@ -24887,8 +24902,8 @@
       if (pet && trick) openTrickModal(ctx2, pet, trick);
     });
     registerAction(ctx2, "pet-trick-delete", (data) => {
-      const home = getHome(ctx2);
-      const pet = findPet(home, data?.petId);
+      const home2 = getHome(ctx2);
+      const pet = findPet(home2, data?.petId);
       const trick = pet?.tricks?.find((item) => String(item.id) === String(data?.id));
       if (!pet || !trick) return;
       confirm(ctx2, `\xBFEliminar el truco ${trick.name}?`, () => {
@@ -25009,12 +25024,274 @@
     return result;
   }
 
+  // src/modules/chores.js
+  var CHORE_FREQUENCIES = [
+    { value: "once", label: "Una sola vez" },
+    { value: "daily", label: "Todos los d\xEDas" },
+    { value: "weekdays", label: "Ciertos d\xEDas de la semana" },
+    { value: "interval", label: "Cada cierto n\xFAmero de d\xEDas" },
+    { value: "monthly", label: "Una vez al mes" }
+  ];
+  var EVERYONE = "todos";
+  var DAY_NAMES = ["Domingo", "Lunes", "Martes", "Mi\xE9rcoles", "Jueves", "Viernes", "S\xE1bado"];
+  function choresOf(home2) {
+    return Array.isArray(home2?.chores) ? home2.chores : [];
+  }
+  function peopleOf(home2) {
+    return Array.isArray(home2?.people) ? home2.people : [];
+  }
+  function choreDue(chore, date) {
+    if (!validDate(date)) return false;
+    if (chore.frequency === "once") return date === chore.startDate;
+    return scheduled(chore, date);
+  }
+  function doneKey(chore, date) {
+    return chore.frequency === "once" ? chore.startDate : date;
+  }
+  function choreDone(chore, date) {
+    return Boolean(chore.done?.[doneKey(chore, date)]);
+  }
+  function isOverdue(chore, today5) {
+    return chore.frequency === "once" && chore.startDate < today5 && !choreDone(chore, chore.startDate);
+  }
+  function assigneeName(home2, id) {
+    if (!id) return "";
+    if (id === EVERYONE) return "Todos";
+    return peopleOf(home2).find((person) => person.id === id)?.name || "";
+  }
+  function choresForDay(home2, date, today5 = date) {
+    const rows = [];
+    for (const chore of choresOf(home2)) {
+      if (choreDue(chore, date)) rows.push({ chore, date, key: doneKey(chore, date), done: choreDone(chore, date), overdue: false });
+      else if (date === today5 && isOverdue(chore, today5)) rows.push({ chore, date: chore.startDate, key: chore.startDate, done: false, overdue: true });
+    }
+    return rows.sort((a, b) => Number(a.done) - Number(b.done) || Number(b.overdue) - Number(a.overdue) || a.chore.title.localeCompare(b.chore.title, "es"));
+  }
+  function choreCompletions(home2, start, end) {
+    const out = [];
+    for (const chore of choresOf(home2)) {
+      for (const [key, entry2] of Object.entries(chore.done || {})) {
+        const on = validDate(entry2?.on) ? entry2.on : key;
+        if (on < start || on > end) continue;
+        const by = assigneeName(home2, entry2?.by);
+        out.push({
+          id: `chore:${chore.id}:${key}`,
+          type: "tareas",
+          source: "chore",
+          sourceId: chore.id,
+          date: on,
+          allDay: true,
+          done: true,
+          title: chore.title,
+          note: by ? `Hecha por ${by}` : "Hecha"
+        });
+      }
+    }
+    return out;
+  }
+  function toggleChore(home2, choreId, date, { by = "", today: today5 = date } = {}) {
+    const chore = choresOf(home2).find((item) => item.id === choreId);
+    if (!chore) throw Error("No encontramos esa tarea.");
+    const key = doneKey(chore, date);
+    chore.done = { ...chore.done || {} };
+    if (chore.done[key]) {
+      delete chore.done[key];
+      return false;
+    }
+    chore.done[key] = { on: chore.frequency === "once" ? today5 : date, ...by ? { by } : {} };
+    return true;
+  }
+  function frequencyText(chore) {
+    switch (chore.frequency) {
+      case "once":
+        return "Una sola vez";
+      case "weekdays":
+        return (chore.weekdays || []).slice().sort((a, b) => a - b).map((day) => DAY_NAMES[day]?.slice(0, 3)).join(", ") || "D\xEDas elegidos";
+      case "interval":
+        return `Cada ${Math.max(1, Number(chore.interval) || 1)} d\xEDas`;
+      case "monthly":
+        return `D\xEDa ${Math.min(31, Math.max(1, Number(chore.monthDay) || 1))} de cada mes`;
+      default:
+        return "Todos los d\xEDas";
+    }
+  }
+  function buildChore(input, previous = {}, id) {
+    const title = String(input.title || "").trim();
+    if (!title || title.length > 120) throw Error("Escribe el nombre de la tarea (m\xE1ximo 120 caracteres).");
+    const frequency = CHORE_FREQUENCIES.some((f) => f.value === input.frequency) ? input.frequency : "once";
+    const startDate = String(input.startDate || "");
+    if (!validDate(startDate)) throw Error("Elige una fecha v\xE1lida.");
+    const chore = { ...previous, id: previous.id || id, title, frequency, startDate, assignee: String(input.assignee || ""), done: previous.done || {} };
+    delete chore.weekdays;
+    delete chore.interval;
+    delete chore.monthDay;
+    if (frequency === "weekdays") {
+      const days2 = [...new Set((input.weekdays || []).map(Number).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6))];
+      if (!days2.length) throw Error("Elige al menos un d\xEDa de la semana.");
+      chore.weekdays = days2;
+    }
+    if (frequency === "interval") {
+      const interval = Number(input.interval);
+      if (!Number.isInteger(interval) || interval < 1 || interval > 365) throw Error("El intervalo debe ser de 1 a 365 d\xEDas.");
+      chore.interval = interval;
+    }
+    if (frequency === "monthly") chore.monthDay = Number(startDate.slice(8, 10));
+    return chore;
+  }
+  function home(ctx2) {
+    return ctx2.home();
+  }
+  function ensureCollections(target) {
+    if (!Array.isArray(target.chores)) target.chores = [];
+    if (!Array.isArray(target.people)) target.people = [];
+  }
+  function persist2(ctx2, rollback) {
+    try {
+      if (ctx2.save() !== false) {
+        ctx2.render();
+        return true;
+      }
+    } catch (error) {
+      ctx2.toast(error.message || "No se pudo guardar.");
+    }
+    rollback();
+    ctx2.render();
+    return false;
+  }
+  function snapshot(target) {
+    return structuredClone({ chores: target.chores, people: target.people });
+  }
+  function restore(target, copy) {
+    target.chores = copy.chores;
+    target.people = copy.people;
+  }
+  function choreRow(ctx2, row, { showDate = false, prefix = "" } = {}) {
+    const who = assigneeName(home(ctx2), row.chore.assignee);
+    const meta = [prefix, row.overdue ? "Atrasada" : "", showDate ? ctx2.prettyDate(row.date) : "", who].filter(Boolean).join(" \xB7 ");
+    return `<div class="compact-habit chore-row ${row.overdue ? "overdue" : ""}"><span><strong>${ctx2.esc(row.chore.title)}</strong>${meta ? `<span class="small muted">${ctx2.esc(meta)}</span>` : ""}</span><button type="button" class="daily-check ${row.done ? "done" : ""}" data-action="chore-toggle" data-id="${ctx2.esc(row.chore.id)}" data-date="${row.date}" aria-label="Marcar o desmarcar ${ctx2.esc(row.chore.title)}" aria-pressed="${row.done}">${ctx2.icon("check", 17)}</button></div>`;
+  }
+  function renderChores(ctx2) {
+    const target = home(ctx2);
+    const today5 = ctx2.today();
+    const todayRows = choresForDay(target, today5, today5);
+    const tomorrowRows = choresForDay(target, addDays(today5, 1), today5);
+    const all = choresOf(target).slice().sort((a, b) => a.title.localeCompare(b.title, "es"));
+    const people = peopleOf(target);
+    const list = all.length ? all.map((chore) => `<button type="button" class="list-row" data-action="chore-edit" data-id="${ctx2.esc(chore.id)}"><span><strong>${ctx2.esc(chore.title)}</strong><span class="small muted">${ctx2.esc([frequencyText(chore), chore.frequency === "once" ? ctx2.prettyDate(chore.startDate) : "", assigneeName(target, chore.assignee)].filter(Boolean).join(" \xB7 "))}</span></span>${ctx2.icon("pencil", 17)}</button>`).join("") : ctx2.empty("Todav\xEDa no hay tareas.", "Crea la primera: sacar la basura, regar las plantas o pagar la luz.", ctx2.btn("Crear tarea", "chore-new"));
+    return `<div class="page-heading"><div><span class="eyebrow">ENTRE TODOS ES M\xC1S F\xC1CIL</span><h1>Tareas del hogar</h1><p>Lo que hay que hacer en casa y qui\xE9n lo hace.</p></div>${ctx2.btn("Crear tarea", "chore-new")}</div>
+  <div class="home-bottom chores-top">
+    <section class="panel"><div class="section-head"><h2>Hoy</h2></div>${todayRows.length ? todayRows.map((row) => choreRow(ctx2, row)).join("") : '<p class="small muted">No hay tareas para hoy.</p>'}</section>
+    <section class="panel"><div class="section-head"><h2>Ma\xF1ana</h2></div>${tomorrowRows.length ? tomorrowRows.map((row) => choreRow(ctx2, row)).join("") : '<p class="small muted">No hay tareas para ma\xF1ana.</p>'}</section>
+  </div>
+  <section class="panel"><div class="section-head"><h2>Todas las tareas</h2></div>${list}</section>
+  <section class="panel"><div class="section-head"><h2>Personas del hogar</h2>${ctx2.btn(ctx2.icon("plus", 17) + " Agregar", "chore-person-new", "", "secondary")}</div><p class="small muted">S\xF3lo son nombres para repartir tareas; no necesitan cuenta.</p>${people.length ? people.map((person) => `<div class="list-row"><strong>${ctx2.esc(person.name)}</strong><div class="row">${ctx2.btn(ctx2.icon("pencil", 16), "chore-person-edit", `data-id="${ctx2.esc(person.id)}" aria-label="Editar ${ctx2.esc(person.name)}"`, "icon-button")}${ctx2.btn(ctx2.icon("trash-2", 16), "chore-person-delete", `data-id="${ctx2.esc(person.id)}" aria-label="Quitar ${ctx2.esc(person.name)}"`, "icon-button")}</div></div>`).join("") : ""}</section>`;
+  }
+  function group(name, active, html) {
+    return `<div data-chore-frequency="${name}" ${active ? "" : "hidden"}>${html}</div>`;
+  }
+  function syncForm(form) {
+    const frequency = form?.querySelector('[name="frequency"]')?.value || "once";
+    form?.querySelectorAll("[data-chore-frequency]").forEach((node) => {
+      const active = node.dataset.choreFrequency === frequency;
+      node.hidden = !active;
+      node.querySelectorAll("input,select").forEach((input) => {
+        input.disabled = !active;
+      });
+    });
+    const label = form?.querySelector("[data-chore-date-label]");
+    if (label) label.textContent = frequency === "once" ? "Fecha" : "Empieza el";
+  }
+  function openChore(ctx2, id) {
+    const target = home(ctx2);
+    const chore = choresOf(target).find((item) => item.id === id) || {};
+    const frequency = chore.frequency || "once";
+    const assignees = [{ value: "", label: "Sin responsable" }, { value: EVERYONE, label: "Todos" }, ...peopleOf(target).map((person) => ({ value: person.id, label: person.name }))];
+    const weekdays = `<fieldset><legend>D\xEDas</legend><div class="week-pick">${[1, 2, 3, 4, 5, 6, 0].map((day) => `<label><input type="checkbox" name="weekdays" value="${day}" ${(chore.weekdays || []).includes(day) ? "checked" : ""} ${frequency === "weekdays" ? "" : "disabled"} aria-label="${DAY_NAMES[day]}"><span>${DAY_NAMES[day].slice(0, 2)}</span></label>`).join("")}</div></fieldset>`;
+    const html = `${ctx2.field("Tarea", "title", chore.title || "", "text", 'required maxlength="120" placeholder="Sacar la basura, regar las plantas\u2026"')}
+    ${ctx2.select("Responsable", "assignee", assignees, chore.assignee || "")}
+    ${ctx2.select("\xBFCada cu\xE1nto?", "frequency", CHORE_FREQUENCIES, frequency).replace("<select ", '<select data-change="chore-frequency" ')}
+    <label class="field"><span data-chore-date-label>${frequency === "once" ? "Fecha" : "Empieza el"}</span><input type="date" name="startDate" value="${ctx2.esc(chore.startDate || ctx2.today())}" required></label>
+    ${group("weekdays", frequency === "weekdays", weekdays)}
+    ${group("interval", frequency === "interval", ctx2.field("Cada cu\xE1ntos d\xEDas", "interval", chore.interval || 2, "number", `min="1" max="365" ${frequency === "interval" ? "" : "disabled"}`))}
+    ${group("monthly", frequency === "monthly", '<p class="small muted">Se repite cada mes en el mismo d\xEDa de la fecha de inicio.</p>')}
+    ${chore.id ? ctx2.btn("Eliminar tarea", "chore-delete", `data-id="${ctx2.esc(chore.id)}"`, "danger") : ""}`;
+    ctx2.modal(chore.id ? "Editar tarea" : "Una nueva tarea", html, (values, form) => {
+      const input = { ...values, weekdays: [...form?.querySelectorAll('[name="weekdays"]:checked') || []].map((node) => node.value) };
+      let next;
+      try {
+        next = buildChore(input, chore, ctx2.id());
+      } catch (error) {
+        ctx2.toast(error.message);
+        return false;
+      }
+      ensureCollections(target);
+      const copy = snapshot(target);
+      const index = target.chores.findIndex((item) => item.id === next.id);
+      if (index >= 0) target.chores[index] = next;
+      else target.chores.push(next);
+      if (!persist2(ctx2, () => restore(target, copy))) return false;
+      ctx2.toast(chore.id ? "Tarea actualizada." : "Tarea creada.");
+    });
+  }
+  function openPerson(ctx2, id) {
+    const target = home(ctx2);
+    const person = peopleOf(target).find((item) => item.id === id) || {};
+    ctx2.modal(person.id ? "Editar nombre" : "Agregar persona", ctx2.field("Nombre", "name", person.name || "", "text", 'required maxlength="60"'), (values) => {
+      const name = String(values.name || "").trim();
+      if (!name) return false;
+      ensureCollections(target);
+      const copy = snapshot(target);
+      if (person.id) target.people = target.people.map((item) => item.id === person.id ? { ...item, name } : item);
+      else target.people.push({ id: ctx2.id(), name });
+      if (!persist2(ctx2, () => restore(target, copy))) return false;
+    });
+  }
+  function personAssignee(target, id) {
+    const assignee = choresOf(target).find((chore) => chore.id === id)?.assignee || "";
+    return peopleOf(target).some((person) => person.id === assignee) ? assignee : "";
+  }
+  function registerChores(ctx2) {
+    ctx2.action("chore-new", () => openChore(ctx2));
+    ctx2.action("chore-edit", (data) => openChore(ctx2, data.id));
+    ctx2.action("chore-delete", (data) => ctx2.confirm("\xBFEliminar esta tarea y su historial?", () => {
+      const target = home(ctx2);
+      ensureCollections(target);
+      const copy = snapshot(target);
+      target.chores = target.chores.filter((item) => item.id !== data.id);
+      persist2(ctx2, () => restore(target, copy));
+    }));
+    ctx2.action("chore-toggle", (data) => {
+      const target = home(ctx2);
+      ensureCollections(target);
+      const copy = snapshot(target);
+      try {
+        toggleChore(target, data.id, data.date, { today: ctx2.today(), by: personAssignee(target, data.id) });
+      } catch (error) {
+        ctx2.toast(error.message);
+        return;
+      }
+      persist2(ctx2, () => restore(target, copy));
+    });
+    ctx2.action("chore-person-new", () => openPerson(ctx2));
+    ctx2.action("chore-person-edit", (data) => openPerson(ctx2, data.id));
+    ctx2.action("chore-person-delete", (data) => ctx2.confirm("\xBFQuitar este nombre? Sus tareas quedar\xE1n sin responsable.", () => {
+      const target = home(ctx2);
+      ensureCollections(target);
+      const copy = snapshot(target);
+      target.people = target.people.filter((item) => item.id !== data.id);
+      target.chores = target.chores.map((chore) => chore.assignee === data.id ? { ...chore, assignee: "" } : chore);
+      persist2(ctx2, () => restore(target, copy));
+    }));
+    ctx2.change("chore-frequency", (data, event, element) => syncForm(element.form));
+  }
+
   // src/modules/calendar.js
   var CALENDAR_PALETTE = {
     habitos: { color: "#EC87C0", soft: "#F7DCEB", label: "H\xE1bitos", icon: "leaf" },
     gym: { color: "#AC92EC", soft: "#EBE4FA", label: "Gym", icon: "dumbbell" },
     mascotas: { color: "#FFCE54", soft: "#FFF0BE", label: "Mascotas", icon: "paw-print" },
-    citas: { color: "#48CFAD", soft: "#DEF4EE", label: "Citas personales", icon: "calendar-check" }
+    citas: { color: "#48CFAD", soft: "#DEF4EE", label: "Citas personales", icon: "calendar-check" },
+    tareas: { color: "#A0D468", soft: "#E8F1DC", label: "Tareas del hogar", icon: "list-checks" }
   };
   var typeLabels = { all: "Todas", ...Object.fromEntries(Object.entries(CALENDAR_PALETTE).map(([key, value]) => [key, value.label])) };
   var activityLabels = { vaccine: "Vacuna", walk: "Paseo", training: "Pr\xE1ctica de truco", feeding: "Alimentaci\xF3n", bath: "Ba\xF1o", medication: "Medicamento", heat: "Celo" };
@@ -25042,7 +25319,7 @@
     const palette = CALENDAR_PALETTE[event.type] || CALENDAR_PALETTE.citas;
     return { color: palette.color, soft: palette.soft };
   }
-  function persist2(ctx2, rollback) {
+  function persist3(ctx2, rollback) {
     try {
       if (ctx2.save() !== false) return true;
     } catch (error) {
@@ -25057,7 +25334,7 @@
   }
   function deriveEvents(state2, start, end) {
     const events = [];
-    const home = state2.households.find((h) => h.id === state2.activeHousehold);
+    const home2 = state2.households.find((h) => h.id === state2.activeHousehold);
     for (let date = start; date <= end; date = addDays(date, 1)) {
       for (const h of visibleHabits(state2)) {
         const entry2 = habitEntry(h, date);
@@ -25108,7 +25385,7 @@
         partial: gymSets(session).done < gymSets(session).total
       });
     }
-    for (const pet of home?.pets || []) {
+    for (const pet of home2?.pets || []) {
       for (const activity of pet.activities || []) {
         if (activity.type === "heat") {
           if (!validDate(activity.date)) continue;
@@ -25182,6 +25459,7 @@
         }
       }
     }
+    events.push(...choreCompletions(home2, start, end));
     for (const appointment of state2.personal.appointments) {
       if (appointment.date >= start && appointment.date <= end) events.push({ ...appointment, type: "citas", source: "appointment", sourceId: appointment.id });
     }
@@ -25281,7 +25559,7 @@
       const index = list.findIndex((x) => x.id === record.id);
       if (index >= 0) list[index] = record;
       else list.push(record);
-      if (!persist2(ctx2, () => {
+      if (!persist3(ctx2, () => {
         list.splice(0, list.length, ...before);
       })) return false;
       ctx2.view.calendarDate = record.date;
@@ -25296,7 +25574,8 @@
       partial: habits.filter((e) => !e.done).length,
       gym: events.filter((e) => e.source === "gym").length,
       mood: events.some((e) => e.source === "mood"),
-      pets: events.filter((e) => e.source === "pet" && e.id.startsWith("pet:") && !e.rangeId).length
+      pets: events.filter((e) => e.source === "pet" && e.id.startsWith("pet:") && !e.rangeId).length,
+      chores: events.filter((e) => e.source === "chore").length
     };
   }
   function daySummary(events, pastOrToday) {
@@ -25307,6 +25586,7 @@
     if (s.partial) parts.push(`${s.partial} con avance`);
     if (s.gym) parts.push(s.gym === 1 ? "entrenamiento" : `${s.gym} entrenamientos`);
     if (s.pets) parts.push(`${s.pets} ${s.pets === 1 ? "cuidado" : "cuidados"} de mascotas`);
+    if (s.chores) parts.push(`${s.chores} ${s.chores === 1 ? "tarea" : "tareas"} del hogar`);
     if (s.mood) parts.push("estado de \xE1nimo");
     return parts.length ? `<p class="day-summary"><strong>Lo que hiciste:</strong> ${parts.join(" \xB7 ")}</p>` : "";
   }
@@ -25385,7 +25665,7 @@
     ctx2.action("calendar-delete", (data) => ctx2.confirm("\xBFEliminar esta cita? No se eliminar\xE1 ning\xFAn otro registro.", () => {
       const before = structuredClone(ctx2.state().personal.appointments);
       ctx2.state().personal.appointments = ctx2.state().personal.appointments.filter((appointment) => appointment.id !== data.id);
-      if (!persist2(ctx2, () => {
+      if (!persist3(ctx2, () => {
         ctx2.state().personal.appointments = before;
       })) return false;
       ctx2.closeModal();
@@ -25420,6 +25700,8 @@
         ctx2.view.gymDate = event.date;
         ctx2.view.gymRoutine = event.routineId;
         ctx2.navigate("gym");
+      } else if (event.source === "chore") {
+        ctx2.navigate("tareas");
       } else if (event.source === "pet") {
         ctx2.view.petId = event.sourceId;
         ctx2.navigate("mascotas");
@@ -25457,11 +25739,11 @@
     return typeof ctx2?.esc === "function" ? ctx2.esc(value ?? "") : escapeHtml2(value);
   }
   function getHome2(ctx2) {
-    const home = typeof ctx2?.home === "function" ? ctx2.home() : ctx2?.home;
-    return home && typeof home === "object" ? home : {};
+    const home2 = typeof ctx2?.home === "function" ? ctx2.home() : ctx2?.home;
+    return home2 && typeof home2 === "object" ? home2 : {};
   }
-  function readArray(home, key) {
-    return Array.isArray(home?.[key]) ? home[key] : [];
+  function readArray(home2, key) {
+    return Array.isArray(home2?.[key]) ? home2[key] : [];
   }
   function clone(value) {
     if (value == null) return value;
@@ -25665,8 +25947,8 @@
     });
     return result;
   }
-  function addShoppingItem(home, item) {
-    const next = clone(home || {});
+  function addShoppingItem(home2, item) {
+    const next = clone(home2 || {});
     next.shopping = consolidateShopping([...readArray(next, "shopping"), {
       id: item?.id || newId("shopping"),
       name: String(item?.name || "").trim(),
@@ -25699,13 +25981,13 @@
   function transferLedgerKey(entry2) {
     return `${String(entry2?.transferId || "")}|${String(entry2?.sourceShoppingId || "")}`;
   }
-  function normalizeTransferState(home) {
-    if (!home || typeof home !== "object") return home;
-    home.inventory = readArray(home, "inventory");
-    home.shopping = readArray(home, "shopping");
+  function normalizeTransferState(home2) {
+    if (!home2 || typeof home2 !== "object") return home2;
+    home2.inventory = readArray(home2, "inventory");
+    home2.shopping = readArray(home2, "shopping");
     const ledger = [];
     const known = /* @__PURE__ */ new Set();
-    (Array.isArray(home.inventoryTransfers) ? home.inventoryTransfers : []).forEach((rawEntry) => {
+    (Array.isArray(home2.inventoryTransfers) ? home2.inventoryTransfers : []).forEach((rawEntry) => {
       const entry2 = { ...rawEntry };
       if (entry2.transferId != null && entry2.transferId !== "") entry2.transferId = String(entry2.transferId);
       if (entry2.sourceShoppingId != null && entry2.sourceShoppingId !== "") entry2.sourceShoppingId = String(entry2.sourceShoppingId);
@@ -25714,7 +25996,7 @@
       ledger.push(entry2);
       known.add(key);
     });
-    home.inventory.forEach((item) => {
+    home2.inventory.forEach((item) => {
       const metadata = transferMetadata(item);
       if (metadata.transferIds.length) item.transferIds = metadata.transferIds;
       if (metadata.sourceShoppingIds.length) item.sourceShoppingIds = metadata.sourceShoppingIds;
@@ -25730,7 +26012,7 @@
         known.add(transferLedgerKey(entry2));
       }
     });
-    home.shopping.forEach((source2) => {
+    home2.shopping.forEach((source2) => {
       const sourceId = String(source2?.id || "");
       if (!sourceId) return;
       appendTransferValue(source2, "transferIds", source2.transferId);
@@ -25742,15 +26024,15 @@
         source2.purchased = true;
       });
     });
-    home.inventoryTransfers = ledger;
-    return home;
+    home2.inventoryTransfers = ledger;
+    return home2;
   }
   function inventoryHasTransfer(item, transferId, sourceShoppingId) {
     const metadata = transferMetadata(item);
     return transferId && metadata.transferIds.includes(String(transferId)) || sourceShoppingId && metadata.sourceShoppingIds.includes(String(sourceShoppingId));
   }
-  function ledgerHasTransfer(home, transferId, sourceShoppingId) {
-    return readArray(home, "inventoryTransfers").some((entry2) => transferId && String(entry2?.transferId || "") === String(transferId) || sourceShoppingId && String(entry2?.sourceShoppingId || "") === String(sourceShoppingId));
+  function ledgerHasTransfer(home2, transferId, sourceShoppingId) {
+    return readArray(home2, "inventoryTransfers").some((entry2) => transferId && String(entry2?.transferId || "") === String(transferId) || sourceShoppingId && String(entry2?.sourceShoppingId || "") === String(sourceShoppingId));
   }
   function shoppingItemTransferred(item) {
     return Boolean(item?.inventoryTransferred || item?.transferId || transferValues(item?.transferIds).length);
@@ -25762,8 +26044,8 @@
     source2.status = "purchased";
     source2.purchased = true;
   }
-  function transferToInventory(home, shoppingIdOrItem, options = {}) {
-    const next = clone(home || {});
+  function transferToInventory(home2, shoppingIdOrItem, options = {}) {
+    const next = clone(home2 || {});
     next.inventory = readArray(next, "inventory");
     next.shopping = readArray(next, "shopping");
     normalizeTransferState(next);
@@ -25826,8 +26108,8 @@
     result.idempotent = false;
     return result;
   }
-  function recordPurchase(home, purchaseInput = {}) {
-    const next = clone(home || {});
+  function recordPurchase(home2, purchaseInput = {}) {
+    const next = clone(home2 || {});
     next.purchases = readArray(next, "purchases");
     const id = purchaseInput.id || newId("purchase");
     const existing = next.purchases.find((purchase2) => String(purchase2.id) === String(id));
@@ -25951,31 +26233,31 @@
   function getStoreName(store) {
     return typeof store === "string" ? store : String(store?.name || "");
   }
-  function storeByName(home, name, ctx2) {
+  function storeByName(home2, name, ctx2) {
     const clean = String(name || "").trim();
     if (!clean) return "";
-    const stores = readArray(home, "stores");
+    const stores = readArray(home2, "stores");
     const found = stores.find((store) => normalizeProductName(getStoreName(store)) === normalizeProductName(clean));
     if (found) return getStoreName(found);
     stores.push({ id: idFor2(ctx2, "store"), name: clean });
-    home.stores = stores;
+    home2.stores = stores;
     return clean;
   }
   function formatDate(ctx2, date) {
     if (!date) return "Sin fecha";
     return typeof ctx2?.prettyDate === "function" ? ctx2.prettyDate(date) : date;
   }
-  function renderInventoryTab(ctx2, home) {
+  function renderInventoryTab(ctx2, home2) {
     const currentFilter = view(ctx2).foodFilter || "all";
-    const inventory = readArray(home, "inventory").filter((item) => currentFilter === "all" || String(item.location || "despensa") === currentFilter);
+    const inventory = readArray(home2, "inventory").filter((item) => currentFilter === "all" || String(item.location || "despensa") === currentFilter);
     const filterButtons = [{ value: "all", label: "Todo" }, ...LOCATIONS].map((item) => `<button type="button" class="tab ${currentFilter === item.value ? "active" : ""}" data-action="food-filter" data-filter="${esc3(ctx2, item.value)}">${esc3(ctx2, item.label)}</button>`).join("");
     return `<section class="stack"><div class="tabs" role="tablist">${filterButtons}</div><div class="section-head"><div><p class="eyebrow">Existencias</p><h2 class="section-title">${inventory.length} alimento${inventory.length === 1 ? "" : "s"}</h2></div>${button2(ctx2, "Agregar alimento", "food-inventory-add", "", "primary")}</div>${inventory.length ? `<div class="stack">${inventory.map((item) => `<article class="list-row food-inventory-row"><div><strong>${esc3(ctx2, item.name || "Sin nombre")}</strong><p class="muted small">${esc3(ctx2, String(inventoryQuantityInput(item)))} ${esc3(ctx2, item.unit || "")} \xB7 ${esc3(ctx2, LOCATIONS.find((location2) => location2.value === item.location)?.label || item.location || "Despensa")}${item.expiration ? ` \xB7 Caduca ${esc3(ctx2, formatDate(ctx2, item.expiration))}` : ""}</p></div><div class="row">${button2(ctx2, "Se termin\xF3", "food-inventory-finish", inventoryItemId(item), "ghost")}${button2(ctx2, "Editar", "food-inventory-edit", inventoryItemId(item), "secondary")}${button2(ctx2, "Eliminar", "food-inventory-delete", inventoryItemId(item), "ghost")}</div></article>`).join("")}</div>` : `<div class="empty"><strong>No hay alimentos en este filtro</strong><p>Agrega existencias para mantener tu refri, congelador y despensa al d\xEDa.</p></div>`}</section>`;
   }
-  function renderSuperTab(ctx2, home) {
-    const estimate = estimateShopping(home);
+  function renderSuperTab(ctx2, home2) {
+    const estimate = estimateShopping(home2);
     const pendingItems = estimate.items;
     const subtotal = estimate.hasKnownSubtotal ? money(ctx2, estimate.subtotal) : "Sin precio";
-    const completed = readArray(home, "shopping").filter((item) => !shoppingIsPending(item));
+    const completed = readArray(home2, "shopping").filter((item) => !shoppingIsPending(item));
     const pendingHtml = pendingItems.length ? `<div class="stack">${pendingItems.map((item) => `<article class="list-row food-shopping-row"><div><strong>${esc3(ctx2, item.name || "Sin nombre")}</strong><p class="muted small">${esc3(ctx2, String(item.pendingQuantity))} ${esc3(ctx2, item.unit || "")}${item.estimated ? ` \xB7 ${esc3(ctx2, money(ctx2, item.estimate))}` : " \xB7 Sin precio"}</p></div><div class="row">${button2(ctx2, "Editar", "food-shopping-edit", item.id, "ghost")}${button2(ctx2, "Pasar a inventario", "food-transfer", item.id, "secondary")}${button2(ctx2, "Marcar comprado", "food-shopping-toggle", item.id, "ghost")}${button2(ctx2, "Eliminar", "food-shopping-delete", item.id, "ghost")}</div></article>`).join("")}</div>` : `<div class="empty"><strong>El s\xFAper est\xE1 al d\xEDa</strong><p>Agrega un producto cuando haga falta. El estimado usa el \xFAltimo precio compatible.</p></div>`;
     const completedHtml = completed.length ? `<section class="soft"><div class="section-head"><div><p class="eyebrow">Estado</p><h3 class="section-title">Comprados</h3></div></div><div class="stack">${completed.map((item) => {
       const transferred = shoppingItemTransferred(item);
@@ -25983,23 +26265,23 @@
     }).join("")}</div></section>` : "";
     return `<section class="stack"><div class="section-head"><div><p class="eyebrow">S\xFAper</p><h2 class="section-title">Lo que gastar\xEDamos</h2><p class="muted small">Subtotal conocido: <strong>${esc3(ctx2, subtotal)}</strong>${estimate.unpricedCount ? ` \xB7 ${estimate.unpricedCount} sin precio` : ""}</p></div>${button2(ctx2, "Agregar al s\xFAper", "food-add-shopping", "", "primary")}</div><div class="metric soft"><span class="muted small">Pendientes estimados</span><strong>${esc3(ctx2, estimate.hasKnownSubtotal ? money(ctx2, estimate.subtotal) : "Sin precio")}</strong><span class="muted small">No se cuentan renglones ya comprados.</span></div>${pendingHtml}${completedHtml}<p class="muted small">Unidades incompatibles y productos nuevos se mantienen aparte como \u201CSin precio\u201D; nunca se estiman como $0.</p></section>`;
   }
-  function renderPurchaseTab(ctx2, home) {
+  function renderPurchaseTab(ctx2, home2) {
     const currentMonth = view(ctx2).foodPurchaseMonth || "";
     const currentStore = view(ctx2).foodPurchaseStore || "";
-    const purchases = readArray(home, "purchases").filter((purchase) => (!currentMonth || String(purchase.date || "").slice(0, 7) === currentMonth) && (!currentStore || getStoreName(purchase.store) === currentStore));
-    const monthOptions = [{ value: "", label: "Todos los meses" }, ...[...new Set(readArray(home, "purchases").map((purchase) => String(purchase.date || "").slice(0, 7)).filter(Boolean))].sort().reverse().map((month) => ({ value: month, label: month }))];
-    const storeNames = [...new Set(readArray(home, "stores").map(getStoreName).filter(Boolean))].sort();
+    const purchases = readArray(home2, "purchases").filter((purchase) => (!currentMonth || String(purchase.date || "").slice(0, 7) === currentMonth) && (!currentStore || getStoreName(purchase.store) === currentStore));
+    const monthOptions = [{ value: "", label: "Todos los meses" }, ...[...new Set(readArray(home2, "purchases").map((purchase) => String(purchase.date || "").slice(0, 7)).filter(Boolean))].sort().reverse().map((month) => ({ value: month, label: month }))];
+    const storeNames = [...new Set(readArray(home2, "stores").map(getStoreName).filter(Boolean))].sort();
     return `<section class="stack"><div class="section-head"><div><p class="eyebrow">Historial real</p><h2 class="section-title">Compras y tickets</h2></div>${button2(ctx2, "Registrar compra", "food-purchase-add", "", "primary")}</div><div class="form-grid compact-filters">${changeableSelect(ctx2, "Mes", "purchase-month", monthOptions, currentMonth, "food-purchase-month")}${changeableSelect(ctx2, "Tienda", "purchase-store", [{ value: "", label: "Todas las tiendas" }, ...storeNames.map((name) => ({ value: name, label: name }))], currentStore, "food-purchase-store")}</div>${purchases.length ? `<div class="stack">${purchases.map((purchase) => {
       const difference = purchaseDifference(purchase);
       return `<article class="list-row"><div><strong>${esc3(ctx2, purchase.store || "Tienda no indicada")}</strong><p class="muted small">${esc3(ctx2, formatDate(ctx2, purchase.date))} \xB7 ${purchase.total == null ? "Total no indicado" : esc3(ctx2, money(ctx2, purchase.total))} \xB7 ${(purchase.lines || []).length} l\xEDnea${(purchase.lines || []).length === 1 ? "" : "s"}</p>${difference != null && Math.abs(difference) > 9e-3 ? `<p class="small">Diferencia ticket/desglose: ${esc3(ctx2, money(ctx2, difference))}</p>` : ""}</div><div class="row">${button2(ctx2, "Editar", "food-purchase-edit", purchase.id, "ghost")}${button2(ctx2, "Eliminar", "food-purchase-delete", purchase.id, "ghost")}</div></article>`;
     }).join("")}</div>` : `<div class="empty"><strong>No hay compras con estos filtros</strong><p>Registra un ticket o una compra por producto para formar precios reales.</p></div>`}<p class="muted small">Los precios se guardan por l\xEDnea y se usan s\xF3lo cuando el producto y la unidad son compatibles.</p></section>`;
   }
   function renderFoods(ctx2) {
-    const home = getHome2(ctx2);
+    const home2 = getHome2(ctx2);
     const tab = view(ctx2).foodTab || "inventory";
     const image = typeof ctx2?.img === "function" ? ctx2.img("food", "module-hero-art") : "";
     const tabs = [["inventory", "Inventario"], ["shopping", "S\xFAper"], ["purchases", "Compras"]].map(([value, label]) => `<button type="button" class="tab ${tab === value ? "active" : ""}" data-action="food-tab" data-tab="${value}">${esc3(ctx2, label)}</button>`).join("");
-    const content = tab === "shopping" ? renderSuperTab(ctx2, home) : tab === "purchases" ? renderPurchaseTab(ctx2, home) : renderInventoryTab(ctx2, home);
+    const content = tab === "shopping" ? renderSuperTab(ctx2, home2) : tab === "purchases" ? renderPurchaseTab(ctx2, home2) : renderInventoryTab(ctx2, home2);
     return `<main class="module foods-module" data-page="alimentos" style="--accent:#4FC1E9;--soft:#E8F8FD"><section class="panel module-hero"><div><p class="eyebrow">Alimentos</p><h1 class="section-title">Tu hogar, bien abastecido</h1><p class="muted">Inventario, s\xFAper y compras reales en un mismo lugar.</p><div class="row">${button2(ctx2, "D\xF3nde compramos", "food-store-near", "", "secondary")}${button2(ctx2, "Agregar al s\xFAper", "food-add-shopping", "", "primary")}</div></div>${image}</section><section class="panel"><div class="tabs" role="tablist">${tabs}</div>${content}</section></main>`;
   }
   function inventoryForm(ctx2, item = null) {
@@ -26016,20 +26298,20 @@
         if (typeof ctx2.toast === "function") ctx2.toast("Completa alimento, cantidad y unidad.");
         return false;
       }
-      const home = getHome2(ctx2);
-      home.inventory = readArray(home, "inventory");
+      const home2 = getHome2(ctx2);
+      home2.inventory = readArray(home2, "inventory");
       const next = { id: item?.id || idFor2(ctx2, "inventory"), name, quantity, stock: quantity, unit, location: formValue3(fields, "location", "despensa"), expiration: formValue3(fields, "expiration") };
       if (editing) {
-        const index = home.inventory.findIndex((entry2) => String(entry2.id) === String(item.id));
-        if (index >= 0) home.inventory[index] = { ...home.inventory[index], ...next };
+        const index = home2.inventory.findIndex((entry2) => String(entry2.id) === String(item.id));
+        if (index >= 0) home2.inventory[index] = { ...home2.inventory[index], ...next };
       } else {
-        const existing = home.inventory.find((entry2) => sameInventoryProduct(entry2, next));
+        const existing = home2.inventory.find((entry2) => sameInventoryProduct(entry2, next));
         if (existing) {
           const total = quantityOf(existing) + quantity;
           existing.quantity = total;
           existing.stock = total;
           if (next.expiration) existing.expiration = next.expiration;
-        } else home.inventory.push(next);
+        } else home2.inventory.push(next);
       }
       saveAndRender2(ctx2, editing ? "Inventario actualizado." : "Alimento agregado al inventario.");
     });
@@ -26048,14 +26330,14 @@
         if (typeof ctx2.toast === "function") ctx2.toast("Completa producto, cantidad y unidad.");
         return false;
       }
-      const home = getHome2(ctx2);
-      home.shopping = readArray(home, "shopping");
+      const home2 = getHome2(ctx2);
+      home2.shopping = readArray(home2, "shopping");
       if (editing) {
-        const target = home.shopping.find((entry2) => String(entry2.id) === String(item.id));
+        const target = home2.shopping.find((entry2) => String(entry2.id) === String(item.id));
         if (target) Object.assign(target, { name, quantity, unit, note: formValue3(fields, "note"), status: target.status || "pending" });
       } else {
-        const next = addShoppingItem(home, { id: idFor2(ctx2, "shopping"), name, quantity, unit, note: formValue3(fields, "note") });
-        home.shopping = next.shopping;
+        const next = addShoppingItem(home2, { id: idFor2(ctx2, "shopping"), name, quantity, unit, note: formValue3(fields, "note") });
+        home2.shopping = next.shopping;
       }
       saveAndRender2(ctx2, editing ? "Producto actualizado." : "Producto agregado al s\xFAper.");
     });
@@ -26071,18 +26353,18 @@
         if (typeof ctx2.toast === "function") ctx2.toast("Indica una cantidad mayor a cero.");
         return false;
       }
-      const home = getHome2(ctx2);
-      const result = transferToInventory(home, item.id, { quantity, location: formValue3(fields, "location"), expiration: formValue3(fields, "expiration") });
-      home.inventory = result.home.inventory;
-      home.shopping = result.home.shopping;
-      home.inventoryTransfers = result.home.inventoryTransfers;
+      const home2 = getHome2(ctx2);
+      const result = transferToInventory(home2, item.id, { quantity, location: formValue3(fields, "location"), expiration: formValue3(fields, "expiration") });
+      home2.inventory = result.home.inventory;
+      home2.shopping = result.home.shopping;
+      home2.inventoryTransfers = result.home.inventoryTransfers;
       saveAndRender2(ctx2, result.idempotent ? "Esta compra ya estaba en inventario." : "Compra pasada a inventario.");
     });
   }
   function lineForm(ctx2, line = null) {
     return `<div class="form-grid">${field2(ctx2, "Producto", "name", line?.name || "", "text", 'required maxlength="100"')}${field2(ctx2, "Cantidad", "quantity", line?.quantity ?? "", "number", 'min="0.01" step="any"')}${field2(ctx2, "Unidad", "unit", line?.unit || "pieza", "text", 'maxlength="30"')}${field2(ctx2, "Importe neto pagado de l\xEDnea", "amount", line?.amount ?? "", "number", 'min="0.01" step="0.01"')}${field2(ctx2, "Descuento de l\xEDnea", "discount", line?.discount ?? 0, "number", 'min="0" step="0.01"')}</div>`;
   }
-  function purchaseForm(ctx2, home, purchase = null) {
+  function purchaseForm(ctx2, home2, purchase = null) {
     const lines = Array.isArray(purchase?.lines) ? purchase.lines : [];
     const lineHtml = lines.length ? lines.map((line, index) => `<div class="soft purchase-line-editor" data-line-index="${index}"><div class="section-head"><strong>${esc3(ctx2, line.name || `L\xEDnea ${index + 1}`)}</strong>${button2(ctx2, "Quitar", "food-purchase-line-remove", String(index), "ghost")}</div>${lineForm(ctx2, line)}</div>`).join("") : '<p class="muted small">Agrega el desglose disponible. Un ticket sin desglose s\xED se guarda, pero no inventa precios.</p>';
     const selectedStore = purchase?.store || view(ctx2).foodStoreDraft || "";
@@ -26101,9 +26383,9 @@
   }
   function openPurchaseModal(ctx2, purchase = null) {
     if (typeof ctx2?.modal !== "function") return;
-    const home = getHome2(ctx2);
+    const home2 = getHome2(ctx2);
     const editing = Boolean(purchase);
-    ctx2.modal(editing ? "Editar compra" : "Registrar compra", purchaseForm(ctx2, home, purchase), (fields, form) => {
+    ctx2.modal(editing ? "Editar compra" : "Registrar compra", purchaseForm(ctx2, home2, purchase), (fields, form) => {
       const date = formValue3(fields, "date");
       const store = formValue3(fields, "store").trim();
       if (!date || !store) {
@@ -26111,13 +26393,13 @@
         return false;
       }
       const lines = collectPurchaseFields({ ...fields, form: form || fields?.form });
-      const nextPurchase = { id: purchase?.id || idFor2(ctx2, "purchase"), date, store: storeByName(home, store, ctx2), total: numberOrNull2(formValue3(fields, "total")), discounts: numberOrNull2(formValue3(fields, "discounts")) || 0, lines, note: formValue3(fields, "note") };
+      const nextPurchase = { id: purchase?.id || idFor2(ctx2, "purchase"), date, store: storeByName(home2, store, ctx2), total: numberOrNull2(formValue3(fields, "total")), discounts: numberOrNull2(formValue3(fields, "discounts")) || 0, lines, note: formValue3(fields, "note") };
       if (editing) {
-        const target = readArray(home, "purchases").find((entry2) => String(entry2.id) === String(purchase.id));
+        const target = readArray(home2, "purchases").find((entry2) => String(entry2.id) === String(purchase.id));
         if (target) Object.assign(target, recordPurchase({}, nextPurchase).purchase);
       } else {
-        const result = recordPurchase(home, nextPurchase);
-        home.purchases = result.home.purchases;
+        const result = recordPurchase(home2, nextPurchase);
+        home2.purchases = result.home.purchases;
       }
       view(ctx2).foodStoreDraft = "";
       saveAndRender2(ctx2, editing ? "Compra actualizada." : "Compra registrada.");
@@ -26180,19 +26462,19 @@
       if (item) openInventoryModal(ctx2, item);
     });
     registerAction2(ctx2, "food-inventory-delete", (data, event, element) => {
-      const home = getHome2(ctx2);
+      const home2 = getHome2(ctx2);
       const id = actionData(data, element).id;
-      const item = readArray(home, "inventory").find((entry2) => String(entry2.id) === String(id));
+      const item = readArray(home2, "inventory").find((entry2) => String(entry2.id) === String(id));
       if (!item) return;
       confirm2(ctx2, `\xBFEliminar ${item.name || "este alimento"} del inventario?`, () => {
-        home.inventory = readArray(home, "inventory").filter((entry2) => String(entry2.id) !== String(id));
+        home2.inventory = readArray(home2, "inventory").filter((entry2) => String(entry2.id) !== String(id));
         saveAndRender2(ctx2, "Alimento eliminado.");
       });
     });
     registerAction2(ctx2, "food-inventory-finish", (data, event, element) => {
-      const home = getHome2(ctx2);
+      const home2 = getHome2(ctx2);
       const id = actionData(data, element).id;
-      const item = readArray(home, "inventory").find((entry2) => String(entry2.id) === String(id));
+      const item = readArray(home2, "inventory").find((entry2) => String(entry2.id) === String(id));
       if (!item) return;
       const wasAlreadyZero = quantityOf(item) <= 0;
       item.quantity = 0;
@@ -26200,7 +26482,7 @@
       saveAndRender2(ctx2, wasAlreadyZero ? "El alimento ya estaba en cero." : "Inventario actualizado a cero.");
       if (wasAlreadyZero) return;
       confirm2(ctx2, `\xBFAgregar ${item.name || "este alimento"} al s\xFAper?`, () => {
-        home.shopping = addShoppingItem(home, { name: item.name, quantity: 1, unit: item.unit, note: "Se termin\xF3 del inventario." }).shopping;
+        home2.shopping = addShoppingItem(home2, { name: item.name, quantity: 1, unit: item.unit, note: "Se termin\xF3 del inventario." }).shopping;
         saveAndRender2(ctx2, "Alimento agregado al s\xFAper.");
       });
     });
@@ -26211,9 +26493,9 @@
       if (item) openShoppingModal(ctx2, item);
     });
     registerAction2(ctx2, "food-shopping-toggle", (data, event, element) => {
-      const home = getHome2(ctx2);
+      const home2 = getHome2(ctx2);
       const id = actionData(data, element).id;
-      const item = readArray(home, "shopping").find((entry2) => String(entry2.id) === String(id));
+      const item = readArray(home2, "shopping").find((entry2) => String(entry2.id) === String(id));
       if (!item) return;
       const purchased = !item.purchased && String(item.status || "pending") === "pending";
       item.purchased = purchased;
@@ -26222,10 +26504,10 @@
       saveAndRender2(ctx2, purchased ? "Rengl\xF3n marcado como comprado." : "Rengl\xF3n regres\xF3 a pendientes.");
     });
     registerAction2(ctx2, "food-shopping-delete", (data, event, element) => {
-      const home = getHome2(ctx2);
+      const home2 = getHome2(ctx2);
       const id = actionData(data, element).id;
       confirm2(ctx2, "\xBFEliminar este rengl\xF3n del s\xFAper?", () => {
-        home.shopping = readArray(home, "shopping").filter((entry2) => String(entry2.id) !== String(id));
+        home2.shopping = readArray(home2, "shopping").filter((entry2) => String(entry2.id) !== String(id));
         saveAndRender2(ctx2, "Rengl\xF3n eliminado.");
       });
     });
@@ -26239,10 +26521,10 @@
       if (purchase) openPurchaseModal(ctx2, purchase);
     });
     registerAction2(ctx2, "food-purchase-delete", (data, event, element) => {
-      const home = getHome2(ctx2);
+      const home2 = getHome2(ctx2);
       const id = actionData(data, element).id;
       confirm2(ctx2, "\xBFEliminar este ticket del historial?", () => {
-        home.purchases = readArray(home, "purchases").filter((entry2) => String(entry2.id) !== String(id));
+        home2.purchases = readArray(home2, "purchases").filter((entry2) => String(entry2.id) !== String(id));
         saveAndRender2(ctx2, "Compra eliminada.");
       });
     });
@@ -26309,15 +26591,23 @@
     return deriveEvents(state2, addDays(date, 2), addDays(date, 14)).filter((event) => AGENDA_TYPES.includes(event.type)).slice(0, HOME_UPCOMING_LIMIT);
   }
   function getHomeShopping(state2) {
-    const home = activeHome(state2);
-    const estimate = estimateShopping(home || {});
+    const home2 = activeHome(state2);
+    const estimate = estimateShopping(home2 || {});
     return { pending: estimate.pendingCount, subtotal: estimate.subtotal, unpriced: estimate.unpricedCount };
+  }
+  function getHomeChores(state2, date) {
+    const home2 = activeHome(state2);
+    const tomorrow = addDays(date, 1);
+    return [
+      ...choresForDay(home2, date, date).map((row) => ({ ...row, when: "Hoy" })),
+      ...choresForDay(home2, tomorrow, date).filter((row) => !row.done).map((row) => ({ ...row, when: "Ma\xF1ana" }))
+    ];
   }
 
   // src/plan.js
-  var entry = (id, group, name, reps) => ({
+  var entry = (id, group2, name, reps) => ({
     id,
-    group,
+    group: group2,
     name,
     sets: reps.length,
     reps: [...reps],
@@ -26705,12 +26995,12 @@
     const session = selectedSession(sessions, date, routine.id);
     const groups = [];
     for (const exercise of routine.exercises) {
-      let group = groups.find((item) => item.name === exercise.group);
-      if (!group) {
-        group = { name: exercise.group, exercises: [] };
-        groups.push(group);
+      let group2 = groups.find((item) => item.name === exercise.group);
+      if (!group2) {
+        group2 = { name: exercise.group, exercises: [] };
+        groups.push(group2);
       }
-      group.exercises.push(exercise);
+      group2.exercises.push(exercise);
     }
     return `<div class="gym-training-view">
     <div class="toolbar gym-controls">
@@ -26726,9 +27016,9 @@
       </div>
       <span class="chip gym-status">${session?.status === "finished" ? "Terminado" : "Borrador"}</span>
     </div>
-    ${groups.map((group, groupIndex) => `<section class="gym-group-card" aria-labelledby="gym-group-${groupIndex}">
-      <div class="section-head"><h3 id="gym-group-${groupIndex}" class="section-title">${escapeHtml3(ctx2, group.name)}</h3></div>
-      <div class="stack">${group.exercises.map((exercise) => renderExerciseCard(exercise, session, ctx2)).join("")}</div>
+    ${groups.map((group2, groupIndex) => `<section class="gym-group-card" aria-labelledby="gym-group-${groupIndex}">
+      <div class="section-head"><h3 id="gym-group-${groupIndex}" class="section-title">${escapeHtml3(ctx2, group2.name)}</h3></div>
+      <div class="stack">${group2.exercises.map((exercise) => renderExerciseCard(exercise, session, ctx2)).join("")}</div>
     </section>`).join("")}
     <div class="gym-finish-row">
       <p class="muted small">Terminar guarda la sesi\xF3n aunque haya ejercicios o series pendientes. Lo que no marques permanece sin realizar.</p>
@@ -27073,11 +27363,11 @@
     return String(role || "").toLowerCase() === "owner" ? "owner" : String(role || "").toLowerCase() === "member" ? "member" : "";
   }
   function homeFromResult(result) {
-    const home = result?.household || result?.home || result?.shared || result;
-    if (!home || typeof home !== "object") return null;
-    const id = String(home.id || home.household_id || home.homeUuid || home.uuid || "").trim();
+    const home2 = result?.household || result?.home || result?.shared || result;
+    if (!home2 || typeof home2 !== "object") return null;
+    const id = String(home2.id || home2.household_id || home2.homeUuid || home2.uuid || "").trim();
     if (!id) return null;
-    return { id, name: String(home.name || "Hogar compartido"), role: roleName(home.role) || "owner", localId: home.localId || home.local_id || "" };
+    return { id, name: String(home2.name || "Hogar compartido"), role: roleName(home2.role) || "owner", localId: home2.localId || home2.local_id || "" };
   }
   function inviteExpiry(value, ctx2) {
     if (!value) return "V\xE1lido durante 7 d\xEDas";
@@ -27113,11 +27403,11 @@
   function actionButton(ctx2, label, action, extra = "", kind = "secondary") {
     return ctx2.btn ? ctx2.btn(label, action, extra, kind) : `<button type="button" class="btn ${kind}" data-action="${ctx2.esc(action)}" ${extra}>${label}</button>`;
   }
-  function localCard(ctx2, home, view3, authenticated) {
-    const mapped = view3.cloudHomes?.find((item) => item.localId && item.localId === home.id);
-    const shared = mapped || ((view3.publishedLocalIds || []).includes(home.id) ? { id: home.id } : null);
-    const publish = authenticated && !shared ? actionButton(ctx2, "Compartir este hogar", "household-publish", `data-local-id="${ctx2.esc(home.id)}"`, "primary") : shared ? '<span class="pill household-shared-label">Compartido en la nube</span>' : "";
-    return `<article class="panel household-card household-local-card"><div class="household-card-head"><span class="household-mark">${ctx2.icon?.("house", 30) || ""}</span><span class="pill household-local-label">Solo en este dispositivo</span></div><h2>${ctx2.esc(home.name)}</h2><p class="muted">Mascotas, alimentos y h\xE1bitos de este hogar. Tus Gym, mood, citas y h\xE1bitos personales siguen fuera de este espacio.</p><div class="row wrap household-actions">${actionButton(ctx2, home.id === ctx2.state().activeHousehold ? "Hogar activo" : "Cambiar a este hogar", "home-switch", `data-id="${ctx2.esc(home.id)}"`, "secondary")}${actionButton(ctx2, ctx2.icon?.("pencil", 17) || "Renombrar", "home-rename", `data-id="${ctx2.esc(home.id)}" aria-label="Cambiar nombre"`, "icon-button")}${publish}</div></article>`;
+  function localCard(ctx2, home2, view3, authenticated) {
+    const mapped = view3.cloudHomes?.find((item) => item.localId && item.localId === home2.id);
+    const shared = mapped || ((view3.publishedLocalIds || []).includes(home2.id) ? { id: home2.id } : null);
+    const publish = authenticated && !shared ? actionButton(ctx2, "Compartir este hogar", "household-publish", `data-local-id="${ctx2.esc(home2.id)}"`, "primary") : shared ? '<span class="pill household-shared-label">Compartido en la nube</span>' : "";
+    return `<article class="panel household-card household-local-card"><div class="household-card-head"><span class="household-mark">${ctx2.icon?.("house", 30) || ""}</span><span class="pill household-local-label">Solo en este dispositivo</span></div><h2>${ctx2.esc(home2.name)}</h2><p class="muted">Mascotas, alimentos y h\xE1bitos de este hogar. Tus Gym, mood, citas y h\xE1bitos personales siguen fuera de este espacio.</p><div class="row wrap household-actions">${actionButton(ctx2, home2.id === ctx2.state().activeHousehold ? "Hogar activo" : "Cambiar a este hogar", "home-switch", `data-id="${ctx2.esc(home2.id)}"`, "secondary")}${actionButton(ctx2, ctx2.icon?.("pencil", 17) || "Renombrar", "home-rename", `data-id="${ctx2.esc(home2.id)}" aria-label="Cambiar nombre"`, "icon-button")}${publish}</div></article>`;
   }
   function sharedCard(ctx2, item) {
     const role = roleName(item.role);
@@ -27145,8 +27435,8 @@
     const status = authenticated ? view3.cloudLoading ? '<span class="small muted">Actualizando membres\xEDas\u2026</span>' : '<span class="small muted">La cuenta en l\xEDnea est\xE1 separada de tus hogares locales.</span>' : '<span class="small muted">Modo local: nada se publica sin una acci\xF3n expl\xEDcita.</span>';
     const sharedSection = authenticated ? `<section class="households-cloud-section"><div class="section-head"><div><span class="eyebrow">CUENTA EN L\xCDNEA</span><h2>Hogares compartidos</h2></div><div class="row wrap">${status}${actionButton(ctx2, ctx2.icon?.("refresh-cw", 16) || "Actualizar", "household-cloud-refresh", 'aria-label="Actualizar hogares compartidos"', "ghost")}</div></div>${view3.cloudLoading ? '<div class="soft household-loading">Revisando tus membres\xEDas\u2026</div>' : shared.length ? `<div class="grid-two households-grid">${shared.map((item) => sharedCard(ctx2, item)).join("")}</div>` : '<div class="empty household-empty"><span class="empty-icon">' + (ctx2.icon?.("users", 30) || "") + "</span><h3>A\xFAn no tienes hogares compartidos</h3><p>Publica un hogar local de forma expl\xEDcita o acepta una invitaci\xF3n. Tus datos personales nunca forman parte de la publicaci\xF3n.</p></div>"}</section>` : `<section class="households-cloud-section household-offline-card"><div class="section-head"><div><span class="eyebrow">CUENTA EN L\xCDNEA</span><h2>Comparte cuando t\xFA decidas</h2></div></div><p class="muted">Puedes seguir en modo local. Iniciar sesi\xF3n no publica mascotas, alimentos ni h\xE1bitos autom\xE1ticamente; el hogar que elijas se revisa antes de compartirlo.</p></section>`;
     const sharedLocalIds = new Set(shared.flatMap((item) => [item.id, item.localId].filter(Boolean)));
-    const localHomes = (Array.isArray(state2.households) ? state2.households : []).filter((home) => !sharedLocalIds.has(home.id));
-    return `<div class="page-heading households-heading"><div><span class="eyebrow">LO QUE COMPARTIMOS</span><h1>Mis hogares</h1><p>Un lugar para cuidar lo cotidiano, en tu dispositivo o con personas invitadas.</p></div>${actionButton(ctx2, "Crear hogar", "home-new", "", "primary")}</div>${inviteBanner(ctx2, authenticated)}<div class="note households-local-note">${ctx2.icon?.("monitor", 22) || ""}<span>Los hogares locales se guardan en este dispositivo. Gym, mood, citas y h\xE1bitos \xABPara m\xED\xBB son personales y no se publican al compartir un hogar.</span></div><section class="households-local-section"><div class="section-head"><div><span class="eyebrow">ESPACIOS LOCALES</span><h2>Tus hogares en este dispositivo</h2></div><span class="small muted">${localHomes.length} ${localHomes.length === 1 ? "hogar" : "hogares"}</span></div><div class="grid-two households-grid">${localHomes.map((home) => localCard(ctx2, home, view3, authenticated)).join("")}</div></section>${sharedSection}<section class="panel household-privacy-card"><h2>Lo tuyo sigue contigo</h2><p class="muted">Gym, tu mood, tus citas personales y los h\xE1bitos \xABPara m\xED\xBB no cambian al elegir otro hogar. Cada hogar conserva sus propias mascotas, alimentos, s\xFAper, compras y h\xE1bitos familiares.</p></section></div>`;
+    const localHomes = (Array.isArray(state2.households) ? state2.households : []).filter((home2) => !sharedLocalIds.has(home2.id));
+    return `<div class="page-heading households-heading"><div><span class="eyebrow">LO QUE COMPARTIMOS</span><h1>Mis hogares</h1><p>Un lugar para cuidar lo cotidiano, en tu dispositivo o con personas invitadas.</p></div>${actionButton(ctx2, "Crear hogar", "home-new", "", "primary")}</div>${inviteBanner(ctx2, authenticated)}<div class="note households-local-note">${ctx2.icon?.("monitor", 22) || ""}<span>Los hogares locales se guardan en este dispositivo. Gym, mood, citas y h\xE1bitos \xABPara m\xED\xBB son personales y no se publican al compartir un hogar.</span></div><section class="households-local-section"><div class="section-head"><div><span class="eyebrow">ESPACIOS LOCALES</span><h2>Tus hogares en este dispositivo</h2></div><span class="small muted">${localHomes.length} ${localHomes.length === 1 ? "hogar" : "hogares"}</span></div><div class="grid-two households-grid">${localHomes.map((home2) => localCard(ctx2, home2, view3, authenticated)).join("")}</div></section>${sharedSection}<section class="panel household-privacy-card"><h2>Lo tuyo sigue contigo</h2><p class="muted">Gym, tu mood, tus citas personales y los h\xE1bitos \xABPara m\xED\xBB no cambian al elegir otro hogar. Cada hogar conserva sus propias mascotas, alimentos, s\xFAper, compras y h\xE1bitos familiares.</p></section></div>`;
   }
   async function accountAction(api, operation) {
     const tag = accountTag(api);
@@ -27218,15 +27508,15 @@
       ctx2.toast?.("Inicia sesi\xF3n para compartir un hogar.");
       return;
     }
-    const home = ctx2.state().households?.find((item) => item.id === localId);
-    if (!home) return;
-    ctx2.modal("Compartir este hogar", `<div class="household-confirm-copy"><p>Se compartir\xE1 <strong>${ctx2.esc(home.name)}</strong> como un hogar familiar. Incluye sus mascotas, h\xE1bitos del hogar, inventario, lista del s\xFAper, compras y tiendas.</p><p><strong>No incluye</strong> Gym, mood, citas ni h\xE1bitos marcados \xABPara m\xED\xBB. El hogar no se publica hasta que confirmes.</p></div>`, async (_values, form) => runForm(form, async () => {
-      const result = await accountAction(api, () => api.createShared(home.name, { localId: home.id }));
+    const home2 = ctx2.state().households?.find((item) => item.id === localId);
+    if (!home2) return;
+    ctx2.modal("Compartir este hogar", `<div class="household-confirm-copy"><p>Se compartir\xE1 <strong>${ctx2.esc(home2.name)}</strong> como un hogar familiar. Incluye sus mascotas, h\xE1bitos del hogar, inventario, lista del s\xFAper, compras y tiendas.</p><p><strong>No incluye</strong> Gym, mood, citas ni h\xE1bitos marcados \xABPara m\xED\xBB. El hogar no se publica hasta que confirmes.</p></div>`, async (_values, form) => runForm(form, async () => {
+      const result = await accountAction(api, () => api.createShared(home2.name, { localId: home2.id }));
       const created = homeFromResult(result);
       const view3 = viewFor2(ctx2);
       if (created) {
-        view3.cloudHomes = [...(view3.cloudHomes || []).filter((item) => item.id !== created.id), { ...created, localId: home.id }];
-        view3.publishedLocalIds = [.../* @__PURE__ */ new Set([...view3.publishedLocalIds || [], home.id])];
+        view3.cloudHomes = [...(view3.cloudHomes || []).filter((item) => item.id !== created.id), { ...created, localId: home2.id }];
+        view3.publishedLocalIds = [.../* @__PURE__ */ new Set([...view3.publishedLocalIds || [], home2.id])];
       }
       ctx2.render?.();
       ctx2.toast?.("Hogar compartido.");
@@ -27240,7 +27530,7 @@
     const rename = api?.renameHousehold || api?.rename;
     if (!api || typeof rename !== "function") return;
     const view3 = viewFor2(ctx2);
-    const item = view3.cloudHomes?.find((home) => home.id === householdId);
+    const item = view3.cloudHomes?.find((home2) => home2.id === householdId);
     const role = await getRole(api, householdId, item?.role);
     if (role !== "owner") {
       ctx2.toast?.("Solo la propietaria puede renombrar este hogar.");
@@ -27250,7 +27540,7 @@
       const name = String(values.name || "").trim();
       if (!name) return false;
       await accountAction(api, () => rename.call(api, householdId, name));
-      view3.cloudHomes = (view3.cloudHomes || []).map((home) => home.id === householdId ? { ...home, name } : home);
+      view3.cloudHomes = (view3.cloudHomes || []).map((home2) => home2.id === householdId ? { ...home2, name } : home2);
       ctx2.render?.();
       ctx2.toast?.("Nombre actualizado.");
     }));
@@ -27259,7 +27549,7 @@
     const api = cloud();
     if (!api || typeof api.createInvite !== "function") return;
     const view3 = viewFor2(ctx2);
-    const item = view3.cloudHomes?.find((home) => home.id === householdId);
+    const item = view3.cloudHomes?.find((home2) => home2.id === householdId);
     ctx2.modal("Crear invitaci\xF3n", `<p>Escribe el correo confirmado de la persona que quieres invitar. Wello no env\xEDa correos: copiar\xE1s el enlace y lo entregar\xE1s por el canal que prefieras.</p>${ctx2.field("Correo de la persona invitada", "email", "", "email", 'required maxlength="320" autocomplete="email"')}<p class="small muted">El enlace queda ligado a ese correo, dura 7 d\xEDas y se puede revocar. El token solo aparece dentro del enlace para copiarlo.</p>`, async (values, form) => runForm(form, async () => {
       const email = String(values.email || "").trim().toLowerCase();
       if (!email || !email.includes("@")) return false;
@@ -27274,7 +27564,7 @@
     const api = cloud();
     if (!api || typeof api.getMembers !== "function") return;
     const view3 = viewFor2(ctx2);
-    const item = view3.cloudHomes?.find((home) => home.id === householdId);
+    const item = view3.cloudHomes?.find((home2) => home2.id === householdId);
     try {
       const role = await getRole(api, householdId, item?.role);
       if (role !== "owner") {
@@ -27296,7 +27586,7 @@
     const api = cloud();
     if (!api || typeof api.listInvites !== "function") return;
     const view3 = viewFor2(ctx2);
-    const item = view3.cloudHomes?.find((home) => home.id === householdId);
+    const item = view3.cloudHomes?.find((home2) => home2.id === householdId);
     try {
       const role = await getRole(api, householdId, item?.role);
       if (role !== "owner") {
@@ -27347,7 +27637,7 @@
     const leave = api?.leaveHousehold || api?.leave;
     if (!api || typeof leave !== "function") return;
     const view3 = viewFor2(ctx2);
-    const item = view3.cloudHomes?.find((home) => home.id === householdId);
+    const item = view3.cloudHomes?.find((home2) => home2.id === householdId);
     const role = await getRole(api, householdId, item?.role);
     if (role === "owner") {
       ctx2.toast?.("La propietaria no puede salir de este hogar.");
@@ -27355,7 +27645,7 @@
     }
     confirmAction(ctx2, `Salir de ${item?.name || "este hogar"}? Perder\xE1s el acceso a sus registros compartidos.`, async () => {
       await accountAction(api, () => leave.call(api, householdId));
-      view3.cloudHomes = (view3.cloudHomes || []).filter((home) => home.id !== householdId);
+      view3.cloudHomes = (view3.cloudHomes || []).filter((home2) => home2.id !== householdId);
       ctx2.toast?.("Saliste del hogar compartido.");
     });
   }
@@ -27576,7 +27866,7 @@
   function currentRoute() {
     const route = location.hash.slice(1).split("?")[0];
     if (route === "invitacion") return "hogares";
-    return [...routes.map((x) => x[0]), "hogares", "datos"].includes(route) ? route : "inicio";
+    return [...routes.map((x) => x[0]), "hogares", "datos", "tareas"].includes(route) ? route : "inicio";
   }
   function navigate(route) {
     if (!accessAllowed()) return false;
@@ -27609,6 +27899,7 @@
     }
   };
   registerGym(ctx);
+  registerChores(ctx);
   registerHabits(ctx);
   registerPets(ctx);
   registerFoods(ctx);
@@ -27627,12 +27918,15 @@
     const upcomingItems = getHomeUpcoming(state, date);
     view2.homeEvents = [...todayItems, ...upcomingItems];
     const shopping = getHomeShopping(state);
+    const chores = getHomeChores(state, date);
     const habitRows = habits.map((h) => {
       const progress = habitProgress(h, date);
       return `<div class="compact-habit"><span>${esc(h.name)}</span><button type="button" class="daily-check ${progress.done ? "done" : ""}" data-action="home-habit" data-id="${h.id}" aria-label="${h.type === "quantity" ? "Registrar cantidad de" : "Marcar o desmarcar"} ${esc(h.name)}" aria-pressed="${progress.done}">${icon3("check", 17)}</button></div>`;
     }).join("");
     const emptyHabits = `<div class="home-empty-habit"><span class="small muted">Un h\xE1bito chiquito puede cambiar tu d\xEDa.</span><h3>Tu primer paso empieza aqu\xED.</h3><p>Leer, tomar agua, salir a caminar.<br>T\xFA eliges qu\xE9 y cu\xE1ndo.</p>${btn("Crear un h\xE1bito", "habit-new", "", "secondary")}${img("seed")}</div>`;
-    const todayRows = todayItems.length ? todayItems.map((e) => homeEventRow(e, e.when)).join("") : `<p class="small muted home-today-empty">Nada pendiente de citas ni mascotas para hoy y ma\xF1ana.</p>`;
+    const choreRows = chores.map((row) => choreRow(ctx, row, { prefix: row.when === "Ma\xF1ana" ? "Ma\xF1ana" : "" })).join("");
+    const todayRows = todayItems.length || chores.length ? todayItems.map((e) => homeEventRow(e, e.when)).join("") + (chores.length ? `<div class="home-chores"><div class="row between"><h3>Tareas del hogar</h3>${btn("Ver todas", "nav", 'data-route="tareas"', "ghost")}</div>${choreRows}</div>` : "") : `<p class="small muted home-today-empty">Nada pendiente para hoy y ma\xF1ana.</p>`;
+    const choresLink = chores.length ? "" : `<button type="button" class="home-shopping lime" data-action="nav" data-route="tareas"><span class="home-shopping-icon">${icon3("list-checks", 22)}</span><span><strong>Tareas del hogar</strong><span class="small">${(state.households.find((h) => h.id === state.activeHousehold)?.chores || []).length ? "Nada pendiente hoy ni ma\xF1ana" : "Reparte lo de la casa"}</span></span>${icon3("chevron-right", 18)}</button>`;
     const shoppingText = !shopping.pending ? "Sin pendientes" : `${shopping.pending} ${shopping.pending === 1 ? "pendiente" : "pendientes"}${shopping.subtotal != null ? " \xB7 aprox. " + ctx.money(shopping.subtotal) : ""}${shopping.unpriced && shopping.subtotal != null ? ` + ${shopping.unpriced} sin precio` : ""}`;
     const upcoming = upcomingItems.length ? upcomingItems.map((e) => homeEventRow(e, dateLabel(e.date))).join("") : `<div class="calm-space">${icon3("calendar-heart", 40)}<h3>Espacio para lo que importa.</h3><p>Agrega tus citas y los pr\xF3ximos<br>cuidados de tus mascotas.</p>${btn("Ver mi calendario", "nav", 'data-route="calendario"', "ghost")}</div>`;
     return `
@@ -27651,6 +27945,7 @@
         <div class="home-today-side">
           <section class="panel home-agenda"><div class="section-head"><h2>Hoy y ma\xF1ana</h2><button class="text-link" data-action="nav" data-route="calendario" aria-label="Abrir calendario">${icon3("arrow-up-right", 18)}</button></div>${todayRows}</section>
           <button type="button" class="home-shopping aqua" data-action="home-shopping"><span class="home-shopping-icon">${icon3("shopping-cart", 22)}</span><span><strong>S\xFAper</strong><span class="small">${esc(shoppingText)}</span></span>${icon3("chevron-right", 18)}</button>
+          ${choresLink}
         </div>
       </div>
     </section>
@@ -27677,10 +27972,10 @@
     });
     const sel = document.getElementById("household-select");
     sel.innerHTML = state.households.map((h) => `<option value="${esc(h.id)}" ${h.id === state.activeHousehold ? "selected" : ""}>${esc(h.name)}</option>`).join("") + '<option value="__manage">Mis hogares\u2026</option>';
-    const pages = { inicio: homePage, habitos: () => renderHabits(ctx), gym: () => renderGym(ctx), mascotas: () => renderPets(ctx), alimentos: () => renderFoods(ctx), calendario: () => renderCalendar(ctx), hogares: () => renderHouseholds(ctx), datos: dataPage };
+    const pages = { inicio: homePage, habitos: () => renderHabits(ctx), gym: () => renderGym(ctx), mascotas: () => renderPets(ctx), alimentos: () => renderFoods(ctx), calendario: () => renderCalendar(ctx), hogares: () => renderHouseholds(ctx), tareas: () => renderChores(ctx), datos: dataPage };
     document.getElementById("main").innerHTML = pages[route]();
-    document.title = `Wello \xB7 ${routes.find((r) => r[0] === route)?.[1] || (route === "datos" ? "Mis datos" : "Mis hogares")}`;
-    document.getElementById("top-title").textContent = routes.find((r) => r[0] === route)?.[1] || (route === "datos" ? "Mis datos" : "Mis hogares");
+    document.title = `Wello \xB7 ${routes.find((r) => r[0] === route)?.[1] || (route === "datos" ? "Mis datos" : route === "tareas" ? "Tareas del hogar" : "Mis hogares")}`;
+    document.getElementById("top-title").textContent = routes.find((r) => r[0] === route)?.[1] || (route === "datos" ? "Mis datos" : route === "tareas" ? "Tareas del hogar" : "Mis hogares");
   }
   function switchHome(id) {
     if (!state.households.some((h) => h.id === id)) return;

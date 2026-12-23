@@ -4,12 +4,14 @@ import {
 } from '../core.js';
 import { openMood, openHabitDetails } from './habits.js';
 import { openPetActivity } from './pets.js';
+import { choreCompletions } from './chores.js';
 
 export const CALENDAR_PALETTE = {
   habitos: { color: '#EC87C0', soft: '#F7DCEB', label: 'Hábitos', icon: 'leaf' },
   gym: { color: '#AC92EC', soft: '#EBE4FA', label: 'Gym', icon: 'dumbbell' },
   mascotas: { color: '#FFCE54', soft: '#FFF0BE', label: 'Mascotas', icon: 'paw-print' },
   citas: { color: '#48CFAD', soft: '#DEF4EE', label: 'Citas personales', icon: 'calendar-check' },
+  tareas: { color: '#A0D468', soft: '#E8F1DC', label: 'Tareas del hogar', icon: 'list-checks' },
 };
 const typeLabels = { all: 'Todas', ...Object.fromEntries(Object.entries(CALENDAR_PALETTE).map(([key, value]) => [key, value.label])) };
 const activityLabels = { vaccine: 'Vacuna', walk: 'Paseo', training: 'Práctica de truco', feeding: 'Alimentación', bath: 'Baño', medication: 'Medicamento', heat: 'Celo' };
@@ -118,6 +120,7 @@ export function deriveEvents(state, start, end) {
       }
     }
   }
+  events.push(...choreCompletions(home, start, end));
   for (const appointment of state.personal.appointments) {
     if (appointment.date >= start && appointment.date <= end) events.push({ ...appointment, type: 'citas', source: 'appointment', sourceId: appointment.id });
   }
@@ -191,6 +194,7 @@ export function summarizeDay(events) {
     gym: events.filter(e => e.source === 'gym').length,
     mood: events.some(e => e.source === 'mood'),
     pets: events.filter(e => e.source === 'pet' && e.id.startsWith('pet:') && !e.rangeId).length,
+    chores: events.filter(e => e.source === 'chore').length,
   };
 }
 function daySummary(events, pastOrToday) {
@@ -200,6 +204,7 @@ function daySummary(events, pastOrToday) {
   if (s.partial) parts.push(`${s.partial} con avance`);
   if (s.gym) parts.push(s.gym === 1 ? 'entrenamiento' : `${s.gym} entrenamientos`);
   if (s.pets) parts.push(`${s.pets} ${s.pets === 1 ? 'cuidado' : 'cuidados'} de mascotas`);
+  if (s.chores) parts.push(`${s.chores} ${s.chores === 1 ? 'tarea' : 'tareas'} del hogar`);
   if (s.mood) parts.push('estado de ánimo');
   return parts.length ? `<p class="day-summary"><strong>Lo que hiciste:</strong> ${parts.join(' · ')}</p>` : '';
 }
@@ -261,6 +266,7 @@ export function registerCalendar(ctx) {
     ctx.closeModal();
     if (event.source === 'habit') { ctx.view.habitDate = event.date; ctx.navigate('habitos'); openHabitDetails(ctx, event.sourceId, event.date); }
     else if (event.source === 'gym') { ctx.view.gymDate = event.date; ctx.view.gymRoutine = event.routineId; ctx.navigate('gym'); }
+    else if (event.source === 'chore') { ctx.navigate('tareas'); }
     else if (event.source === 'pet') { ctx.view.petId = event.sourceId; ctx.navigate('mascotas'); openPetActivity(ctx, event.sourceId, event.activityId); }
   });
   ctx.action('calendar-export', () => openExport(ctx));
