@@ -28,3 +28,8 @@
 /* Inicio: acceso a los demás hábitos debajo de la lista compacta. */
 .home-habits-footer{margin-top:16px;padding-top:12px;border-top:1px solid #EFF1F1}
 .home-habits-footer .btn{width:100%}
+/* Inicio · bloque Hoy (revisión dic 2026) */
+.home-today .home-bottom{margin-top:0}.home-today-side{display:flex;flex-direction:column;gap:16px;min-width:0}.home-today-side .panel+.panel{margin-top:0}.home-event{padding:12px 0}.home-event>span:nth-child(2){flex:1}.home-agenda .upcoming-date{font-size:11px;min-width:62px;padding:8px 6px}.home-today-empty{padding:4px 0}.home-shopping{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px 20px;border-radius:20px;color:#1E5A70}.home-shopping>span:nth-child(2){flex:1;display:flex;flex-direction:column}.home-shopping strong{font-size:16px}.home-shopping-icon{display:flex;width:42px;height:42px;border-radius:13px;background:#fff;align-items:center;justify-content:center}.welcome-card.compact{min-height:200px;margin-top:26px;padding-top:24px;padding-bottom:24px}.welcome-card.compact .welcome-art img{width:180px}.home-upcoming{margin-top:22px}
+@media(max-width:600px){.welcome-card.compact{min-height:230px}.welcome-card.compact .welcome-art{height:130px;width:130px}.welcome-card.compact .welcome-art img{width:130px}.home-shopping{padding:16px}}
+/* Calendario · registro por día (revisión dic 2026) */
+.calendar-event.partial{border-left-style:dashed}.calendar-event.partial .event-symbol{opacity:.6}.calendar-event.partial strong{color:#5E6A72}.day-summary{background:#F6F8FA;border-radius:12px;padding:10px 14px;margin:12px 0 4px;font-size:12px;color:#44525C}
