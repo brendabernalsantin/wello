@@ -41,6 +41,8 @@
 /* Inicio · bloque Hoy (revisión dic 2026) */
 .home-today .home-bottom{margin-top:0}.home-today-side{display:flex;flex-direction:column;gap:16px;min-width:0}.home-today-side .panel+.panel{margin-top:0}.home-event{padding:12px 0}.home-event>span:nth-child(2){flex:1}.home-agenda .upcoming-date{font-size:11px;min-width:62px;padding:8px 6px}.home-today-empty{padding:4px 0}.home-shopping{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px 20px;border-radius:20px;color:#1E5A70}.home-shopping>span:nth-child(2){flex:1;display:flex;flex-direction:column}.home-shopping strong{font-size:16px}.home-shopping-icon{display:flex;width:42px;height:42px;border-radius:13px;background:#fff;align-items:center;justify-content:center}.welcome-card.compact{min-height:200px;margin-top:26px;padding-top:24px;padding-bottom:24px}.welcome-card.compact .welcome-art img{width:180px}.home-upcoming{margin-top:22px}
 @media(max-width:600px){.welcome-card.compact{min-height:230px}.welcome-card.compact .welcome-art{height:130px;width:130px}.welcome-card.compact .welcome-art img{width:130px}.home-shopping{padding:16px}}
+/* Calendario · registro por día (revisión dic 2026) */
+.calendar-event.partial{border-left-style:dashed}.calendar-event.partial .event-symbol{opacity:.6}.calendar-event.partial strong{color:#5E6A72}.day-summary{background:#F6F8FA;border-radius:12px;padding:10px 14px;margin:12px 0 4px;font-size:12px;color:#44525C}
 
 /* Hábitos v2: una lista ligera, con el registro al frente y sin tarjetas amplias. */
 .habit-list {
@@ -25016,10 +25018,29 @@
   };
   var typeLabels = { all: "Todas", ...Object.fromEntries(Object.entries(CALENDAR_PALETTE).map(([key, value]) => [key, value.label])) };
   var activityLabels = { vaccine: "Vacuna", walk: "Paseo", training: "Pr\xE1ctica de truco", feeding: "Alimentaci\xF3n", bath: "Ba\xF1o", medication: "Medicamento", heat: "Celo" };
+  var fmt = (value) => Number(value.toFixed(2)).toString();
+  function habitEntry(h, date) {
+    const logged = h.logs?.[date];
+    if (h.type !== "quantity") return logged === true ? { done: true, note: "Hecho" } : null;
+    if (typeof logged !== "number" || !Number.isFinite(logged) || logged <= 0) return null;
+    const progress = habitProgress(h, date);
+    const unit = h.unit ? ` ${h.unit}` : "";
+    if (h.goalPeriod === "week") return { done: progress.done, note: `Registraste ${fmt(logged)}${unit} \xB7 ${fmt(progress.value)} de ${fmt(progress.target)}${unit} esta semana` };
+    return progress.done ? { done: true, note: `Meta cumplida \xB7 ${fmt(progress.value)} de ${fmt(progress.target)}${unit}` } : { done: false, note: `Avance ${fmt(progress.value)} de ${fmt(progress.target)}${unit}` };
+  }
+  function gymSets(session) {
+    const rows = Object.values(session.sets || {}).filter(Array.isArray).flat();
+    return { total: rows.length, done: rows.filter((row) => row?.done).length };
+  }
+  function gymNote(session) {
+    const { total, done } = gymSets(session);
+    if (!total) return session.status === "finished" ? "Entrenamiento guardado" : "Entrenamiento en curso";
+    if (done >= total) return `Completo \xB7 ${done} de ${total} series`;
+    return `${session.status === "finished" ? "Parcial" : "En curso"} \xB7 ${done} de ${total} series`;
+  }
   function eventColors(event) {
     const palette = CALENDAR_PALETTE[event.type] || CALENDAR_PALETTE.citas;
-    const chosen = event.source === "habit" && COLORS.includes(event.color) ? event.color : null;
-    return { color: chosen || palette.color, soft: chosen || palette.soft };
+    return { color: palette.color, soft: palette.soft };
   }
   function persist2(ctx2, rollback) {
     try {
@@ -25039,8 +25060,8 @@
     const home = state2.households.find((h) => h.id === state2.activeHousehold);
     for (let date = start; date <= end; date = addDays(date, 1)) {
       for (const h of visibleHabits(state2)) {
-        if (!scheduled(h, date) && h.logs?.[date] === void 0) continue;
-        const progress = habitProgress(h, date);
+        const entry2 = habitEntry(h, date);
+        if (!entry2) continue;
         events.push({
           id: `habit:${h.id}:${date}`,
           type: "habitos",
@@ -25051,8 +25072,9 @@
           color: h.color,
           icon: h.icon || "leaf",
           allDay: true,
-          note: h.type === "quantity" ? `${progress.value} / ${progress.target} ${h.unit}${h.goalPeriod === "week" ? " esta semana" : ""}` : progress.done ? "Realizado" : "Programado",
-          done: progress.done
+          note: entry2.note,
+          done: entry2.done,
+          partial: !entry2.done
         });
       }
     }
@@ -25072,6 +25094,7 @@
     }
     for (const session of state2.personal.sessions) {
       if (session.date < start || session.date > end) continue;
+      if (!gymSets(session).done && !(session.observations || []).length) continue;
       events.push({
         id: `gym:${session.date}:${session.routineId}`,
         type: "gym",
@@ -25081,7 +25104,8 @@
         title: `Gym \xB7 ${String(session.routineId).replace(/^d/, "D\xEDa ")}`,
         routineId: session.routineId,
         allDay: true,
-        note: session.status === "finished" ? "Entrenamiento guardado. Puede incluir ejercicios pendientes." : "Entrenamiento en curso"
+        note: gymNote(session),
+        partial: gymSets(session).done < gymSets(session).total
       });
     }
     for (const pet of home?.pets || []) {
@@ -25265,9 +25289,30 @@
       ctx2.render();
     });
   }
+  function summarizeDay(events) {
+    const habits = events.filter((e) => e.source === "habit");
+    return {
+      habits: habits.filter((e) => e.done).length,
+      partial: habits.filter((e) => !e.done).length,
+      gym: events.filter((e) => e.source === "gym").length,
+      mood: events.some((e) => e.source === "mood"),
+      pets: events.filter((e) => e.source === "pet" && e.id.startsWith("pet:") && !e.rangeId).length
+    };
+  }
+  function daySummary(events, pastOrToday) {
+    if (!pastOrToday) return "";
+    const s = summarizeDay(events);
+    const parts = [];
+    if (s.habits) parts.push(`${s.habits} ${s.habits === 1 ? "h\xE1bito" : "h\xE1bitos"}`);
+    if (s.partial) parts.push(`${s.partial} con avance`);
+    if (s.gym) parts.push(s.gym === 1 ? "entrenamiento" : `${s.gym} entrenamientos`);
+    if (s.pets) parts.push(`${s.pets} ${s.pets === 1 ? "cuidado" : "cuidados"} de mascotas`);
+    if (s.mood) parts.push("estado de \xE1nimo");
+    return parts.length ? `<p class="day-summary"><strong>Lo que hiciste:</strong> ${parts.join(" \xB7 ")}</p>` : "";
+  }
   function eventRow(ctx2, event) {
     const palette = CALENDAR_PALETTE[event.type] || CALENDAR_PALETTE.citas;
-    return `<button class="list-row calendar-event type-${event.type}" style="${colorStyle(event)}" data-action="calendar-event" data-id="${ctx2.esc(event.id)}"><span class="event-symbol">${event.mood ? ctx2.img("mood-" + event.mood) : ctx2.icon(event.icon || palette.icon, 22)}</span><span><strong>${ctx2.esc(event.title)}</strong><span class="small muted">${ctx2.esc(event.time || "Todo el d\xEDa")}${event.note ? " \xB7 " + ctx2.esc(event.note) : ""}</span></span>${ctx2.icon("chevron-right", 18)}</button>`;
+    return `<button class="list-row calendar-event type-${event.type}${event.partial ? " partial" : ""}" style="${colorStyle(event)}" data-action="calendar-event" data-id="${ctx2.esc(event.id)}"><span class="event-symbol">${event.mood ? ctx2.img("mood-" + event.mood) : ctx2.icon(event.icon || palette.icon, 22)}</span><span><strong>${ctx2.esc(event.title)}</strong><span class="small muted">${ctx2.esc([event.time || (["citas", "mascotas"].includes(event.type) ? "Todo el d\xEDa" : ""), event.note].filter(Boolean).join(" \xB7 "))}</span></span>${ctx2.icon("chevron-right", 18)}</button>`;
   }
   function renderCalendar(ctx2) {
     const month = ctx2.view.calendarMonth || ctx2.today().slice(0, 7);
@@ -25282,13 +25327,13 @@
     ctx2.view.calendarEvents = all;
     const list = filterEvents(all, filter);
     const selected = list.filter((event) => event.date === date);
-    const legend = `<div class="calendar-legend" aria-label="Colores del calendario">${Object.entries(CALENDAR_PALETTE).map(([type, palette]) => `<span><i style="background:${palette.color}"></i>${palette.label}</span>`).join("")}<small>Los h\xE1bitos conservan el color que elegiste.</small></div>`;
+    const legend = `<div class="calendar-legend" aria-label="Colores del calendario">${Object.entries(CALENDAR_PALETTE).map(([type, palette]) => `<span><i style="background:${palette.color}"></i>${palette.label}</span>`).join("")}<small>Cada color es una secci\xF3n. H\xE1bitos y Gym muestran s\xF3lo lo que registraste.</small></div>`;
     const monthGrid = `<div class="month-grid">${["L", "M", "M", "J", "V", "S", "D"].map((label) => `<div class="weekday-label">${label}</div>`).join("")}${Array.from({ length: 42 }, (_, index) => {
       const day = addDays(start, index);
       const items = list.filter((event) => event.date === day);
       const markers = [...new Map(items.map((event) => [event.type + eventColors(event).color, event])).values()];
       return `<button class="month-day ${day.slice(0, 7) !== month ? "outside" : ""} ${day === date ? "selected" : ""} ${day === ctx2.today() ? "today" : ""}" data-action="calendar-day" data-date="${day}" aria-label="${ctx2.prettyDate(day)}, ${items.length} actividades"><span>${Number(day.slice(-2))}</span><div class="event-dots">${markers.map((event) => `<i class="dot type-${event.type}" style="background:${eventColors(event).color}" title="${ctx2.esc(event.title)}"></i>`).join("")}</div></button>`;
-    }).join("")}</div><div class="day-detail"><div class="section-head"><h3>${ctx2.prettyDate(date)}</h3>${ctx2.btn(ctx2.icon("plus", 17), "calendar-new", `data-date="${date}" aria-label="Crear cita este d\xEDa"`, "icon-button")}</div>${selected.length ? selected.map((event) => eventRow(ctx2, event)).join("") : '<p class="muted">Nada programado para este d\xEDa con este filtro.</p>'}</div>`;
+    }).join("")}</div><div class="day-detail"><div class="section-head"><h3>${ctx2.prettyDate(date)}</h3>${ctx2.btn(ctx2.icon("plus", 17), "calendar-new", `data-date="${date}" aria-label="Crear cita este d\xEDa"`, "icon-button")}</div>${daySummary(selected, date <= ctx2.today())}${selected.length ? selected.map((event) => eventRow(ctx2, event)).join("") : '<p class="muted">Nada registrado ni programado este d\xEDa con este filtro.</p>'}</div>`;
     const monthItems = list.filter((event) => event.date >= first && event.date <= last);
     const agenda = `<div class="agenda-list">${monthItems.length ? [...new Set(monthItems.map((event) => event.date))].map((day) => `<section class="agenda-day"><h3>${ctx2.prettyDate(day)}</h3>${monthItems.filter((event) => event.date === day).map((event) => eventRow(ctx2, event)).join("")}</section>`).join("") : ctx2.empty("Este mes est\xE1 en calma.", "Crea una cita o registra un h\xE1bito, estado de \xE1nimo, entrenamiento o cuidado.")}</div>`;
     return `<div class="page-heading"><div><span class="eyebrow">UN POCO DE ORDEN, M\xC1S TRANQUILIDAD</span><h1>Mi calendario</h1><p>Tus cuidados y tus planes, en el mismo lugar.</p></div>${ctx2.btn("Crear cita", "calendar-new")}</div><div class="toolbar calendar-toolbar"><div class="tabs"><button class="tab ${mode === "month" ? "active" : ""}" data-action="calendar-mode" data-mode="month">Mes</button><button class="tab ${mode === "agenda" ? "active" : ""}" data-action="calendar-mode" data-mode="agenda">Agenda</button></div>${ctx2.btn(ctx2.icon("download", 17) + " Exportar al iPhone", "calendar-export", "", "secondary")}</div><div class="filter-pills">${Object.entries(typeLabels).map(([value, label]) => `<button class="filter-pill ${filter === value ? "active" : ""}" data-action="calendar-filter" data-filter="${value}" ${value !== "all" ? `style="--filter-color:${CALENDAR_PALETTE[value].color};--filter-soft:${CALENDAR_PALETTE[value].soft}"` : ""}>${value !== "all" ? `<i style="background:${CALENDAR_PALETTE[value].color}"></i>` : ""}${label}</button>`).join("")}</div>${legend}<section class="panel"><div class="section-head calendar-month-head"><div class="row">${ctx2.btn(ctx2.icon("chevron-left", 20), "calendar-month", 'data-step="-1" aria-label="Mes anterior"', "icon-button")}<h2>${monthDate.toLocaleDateString("es-MX", { month: "long", year: "numeric" })}</h2>${ctx2.btn(ctx2.icon("chevron-right", 20), "calendar-month", 'data-step="1" aria-label="Mes siguiente"', "icon-button")}</div>${ctx2.btn("Hoy", "calendar-today", "", "secondary")}</div>${mode === "month" ? monthGrid : agenda}</section>`;
