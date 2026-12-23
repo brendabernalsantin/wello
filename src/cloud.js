@@ -133,7 +133,7 @@ function stateHasData(state) {
   if (Object.keys(personal).some((key) => !personalCollections.includes(key) && personal[key] != null)) return true;
   return Array.isArray(state.households) && state.households.some((household) => {
     if (!household || typeof household !== 'object') return false;
-    return ['habits', 'pets', 'inventory', 'shopping', 'purchases', 'stores'].some((key) => Array.isArray(household[key]) && household[key].length > 0);
+    return ['habits', 'pets', 'inventory', 'shopping', 'purchases', 'stores', 'chores', 'people'].some((key) => Array.isArray(household[key]) && household[key].length > 0);
   });
 }
 
@@ -141,7 +141,7 @@ function recordHasData(record) {
   if (!record?.data || typeof record.data !== 'object') return false;
   if (record.scope === 'personal') return stateHasData({ personal: record.data.personal });
   const home = record.data.household;
-  return ['habits', 'pets', 'inventory', 'shopping', 'purchases', 'stores'].some((key) => Array.isArray(home?.[key]) && home[key].length > 0);
+  return ['habits', 'pets', 'inventory', 'shopping', 'purchases', 'stores', 'chores', 'people'].some((key) => Array.isArray(home?.[key]) && home[key].length > 0);
 }
 
 function equalJson(left, right) {
@@ -1103,7 +1103,7 @@ export class WelloCloudController {
     const previousCache = cacheWithCanonicalHouseholdNames(cloneCloudCache(this.cache, snapshot.accountId), remote.memberships);
     const prepared = prepareCloudRecords(localState, effectiveMappings);
 
-    const meaningfulHome = (home) => ['habits', 'pets', 'inventory', 'shopping', 'purchases', 'stores'].some((key) => Array.isArray(home?.[key]) && home[key].length > 0);
+    const meaningfulHome = (home) => ['habits', 'pets', 'inventory', 'shopping', 'purchases', 'stores', 'chores', 'people'].some((key) => Array.isArray(home?.[key]) && home[key].length > 0);
     const onlyHomePlaceholder = localState.households?.length === 1 && !meaningfulHome(localState.households[0]);
     const boot = this.remoteHasData(remote) && direction !== 'push' && (!stateHasData(localState) || onlyHomePlaceholder);
     if (boot) {

@@ -1,7 +1,8 @@
 import {icons} from 'lucide';
 import * as core from './core.js';
 import {renderHabits,registerHabits,toggleHabit} from './modules/habits.js';
-import {getHomeHabits,getHomeToday,getHomeUpcoming,getHomeShopping} from './modules/home.js';
+import {getHomeHabits,getHomeToday,getHomeUpcoming,getHomeShopping,getHomeChores} from './modules/home.js';
+import {renderChores,registerChores,choreRow} from './modules/chores.js';
 import {renderCalendar,registerCalendar,deriveEvents,downloadFile,eventColors} from './modules/calendar.js';
 import {renderGym,registerGym} from './modules/gym.js';
 import {renderPets,registerPets} from './modules/pets.js';
@@ -45,7 +46,7 @@ function persistRemote(next){
 function cloudAccountState(){const api=window.WelloCloud;if(!api)return null;try{const value=typeof api.getState==='function'?api.getState():api.state;return value||null;}catch{return null;}}
 function cloudAuthenticated(){const api=window.WelloCloud;if(!api)return false;try{if(typeof api.isAuthenticated==='function'){const result=api.isAuthenticated();return !result||typeof result.then!=='function'?Boolean(result):false;}if(typeof api.auth==='function'){const result=api.auth();return !result||typeof result.then!=='function'?Boolean(result):false;}if(typeof api.auth==='boolean')return api.auth;const account=cloudAccountState();return Boolean(account?.authenticated||account?.status==='signed_in'||account?.status==='authenticated');}catch{return false;}}
 function dataCloudPanel(){if(!cloudAuthenticated())return '';const account=cloudAccountState();const email=account?.email||account?.user?.email||'cuenta autenticada';return `<section class="panel households-data-cloud"><span class="large-icon mint">${icon('cloud',32)}</span><h2>Cuenta en línea conectada</h2><p class="muted">${core.esc(email)}. Tus hogares locales siguen en este dispositivo y no se publican automáticamente.</p>${btn('Revisar e importar copia local','data-import-local','','primary')}<p class="small muted">La importación requiere una confirmación aparte. Gym, mood, citas y hábitos personales permanecen personales; una copia local no concede acceso a ningún hogar.</p></section>`;}
-function currentRoute(){const route=location.hash.slice(1).split('?')[0];if(route==='invitacion')return'hogares';return [...routes.map(x=>x[0]),'hogares','datos'].includes(route)?route:'inicio';}
+function currentRoute(){const route=location.hash.slice(1).split('?')[0];if(route==='invitacion')return'hogares';return [...routes.map(x=>x[0]),'hogares','datos','tareas'].includes(route)?route:'inicio';}
 function navigate(route){if(!accessAllowed())return false;if(currentRoute()===route)render();else location.hash=route;}
 function modal(title,html,onSubmit,submitLabel='Guardar'){
   if(!accessAllowed())return false;
@@ -57,7 +58,7 @@ function closeModal(){document.getElementById('dialog').close();activeModalHandl
 function confirm(message,callback){modal('¿Confirmamos?',`<p>${core.esc(message)}</p>`,(_values,form)=>callback(form),'Sí, continuar');}
 const ctx={state:()=>state,home:()=>state.households.find(h=>h.id===state.activeHousehold)||state.households[0],view,today:core.today,id:core.uid,esc:core.esc,prettyDate:d=>d?core.dateObject(d).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):'Sin fecha',money:n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n),img,icon,field,select,btn,empty,save,render,toast,navigate,modal,closeModal,confirm,action:(name,fn)=>actions.set(name,fn),change:(name,fn)=>changes.set(name,fn)};
 ctx.readLocalState=()=>{try{return JSON.parse(JSON.stringify(core.loadState(localStorage,'local')));}catch{return JSON.parse(JSON.stringify(core.initialState()));}};
-registerGym(ctx);registerHabits(ctx);registerPets(ctx);registerFoods(ctx);registerCalendar(ctx);registerHouseholds(ctx);
+registerGym(ctx);registerChores(ctx);registerHabits(ctx);registerPets(ctx);registerFoods(ctx);registerCalendar(ctx);registerHouseholds(ctx);
 function homeEventRow(e,label){return `<button type="button" class="list-row home-event" data-action="home-event" data-id="${core.esc(e.id)}"><span class="upcoming-date" style="background:${eventColors(e).soft}">${label}</span><span><strong>${core.esc(e.title)}</strong><span class="small muted">${core.esc(e.time||'Todo el día')}${e.note?' · '+core.esc(e.note):''}</span></span>${icon('chevron-right',18)}</button>`;}
 function dateLabel(date){return `${Number(date.slice(-2))}<small>${core.dateObject(date).toLocaleDateString('es-MX',{month:'short'})}</small>`;}
 function homePage(){
@@ -67,12 +68,15 @@ function homePage(){
   const upcomingItems=getHomeUpcoming(state,date);
   view.homeEvents=[...todayItems,...upcomingItems];
   const shopping=getHomeShopping(state);
+  const chores=getHomeChores(state,date);
   const habitRows=habits.map(h=>{
     const progress=core.habitProgress(h,date);
     return `<div class="compact-habit"><span>${core.esc(h.name)}</span><button type="button" class="daily-check ${progress.done?'done':''}" data-action="home-habit" data-id="${h.id}" aria-label="${h.type==='quantity'?'Registrar cantidad de':'Marcar o desmarcar'} ${core.esc(h.name)}" aria-pressed="${progress.done}">${icon('check',17)}</button></div>`;
   }).join('');
   const emptyHabits=`<div class="home-empty-habit"><span class="small muted">Un hábito chiquito puede cambiar tu día.</span><h3>Tu primer paso empieza aquí.</h3><p>Leer, tomar agua, salir a caminar.<br>Tú eliges qué y cuándo.</p>${btn('Crear un hábito','habit-new','','secondary')}${img('seed')}</div>`;
-  const todayRows=todayItems.length?todayItems.map(e=>homeEventRow(e,e.when)).join(''):`<p class="small muted home-today-empty">Nada pendiente de citas ni mascotas para hoy y mañana.</p>`;
+  const choreRows=chores.map(row=>choreRow(ctx,row,{prefix:row.when==='Mañana'?'Mañana':''})).join('');
+  const todayRows=(todayItems.length||chores.length)?todayItems.map(e=>homeEventRow(e,e.when)).join('')+(chores.length?`<div class="home-chores"><div class="row between"><h3>Tareas del hogar</h3>${btn('Ver todas','nav','data-route="tareas"','ghost')}</div>${choreRows}</div>`:''):`<p class="small muted home-today-empty">Nada pendiente para hoy y mañana.</p>`;
+  const choresLink=chores.length?'':`<button type="button" class="home-shopping lime" data-action="nav" data-route="tareas"><span class="home-shopping-icon">${icon('list-checks',22)}</span><span><strong>Tareas del hogar</strong><span class="small">${(state.households.find(h=>h.id===state.activeHousehold)?.chores||[]).length?'Nada pendiente hoy ni mañana':'Reparte lo de la casa'}</span></span>${icon('chevron-right',18)}</button>`;
   const shoppingText=!shopping.pending?'Sin pendientes':`${shopping.pending} ${shopping.pending===1?'pendiente':'pendientes'}${shopping.subtotal!=null?' · aprox. '+ctx.money(shopping.subtotal):''}${shopping.unpriced&&shopping.subtotal!=null?` + ${shopping.unpriced} sin precio`:''}`;
   const upcoming=upcomingItems.length?upcomingItems.map(e=>homeEventRow(e,dateLabel(e.date))).join(''):`<div class="calm-space">${icon('calendar-heart',40)}<h3>Espacio para lo que importa.</h3><p>Agrega tus citas y los próximos<br>cuidados de tus mascotas.</p>${btn('Ver mi calendario','nav','data-route="calendario"','ghost')}</div>`;
   return `
@@ -91,6 +95,7 @@ function homePage(){
         <div class="home-today-side">
           <section class="panel home-agenda"><div class="section-head"><h2>Hoy y mañana</h2><button class="text-link" data-action="nav" data-route="calendario" aria-label="Abrir calendario">${icon('arrow-up-right',18)}</button></div>${todayRows}</section>
           <button type="button" class="home-shopping aqua" data-action="home-shopping"><span class="home-shopping-icon">${icon('shopping-cart',22)}</span><span><strong>Súper</strong><span class="small">${core.esc(shoppingText)}</span></span>${icon('chevron-right',18)}</button>
+          ${choresLink}
         </div>
       </div>
     </section>
@@ -107,9 +112,9 @@ function render(){
   const route=currentRoute();document.body.dataset.page=route;
   document.querySelectorAll('[data-nav]').forEach(a=>{a.classList.toggle('active',a.dataset.nav===route);a.setAttribute('aria-current',a.dataset.nav===route?'page':'false');});
   const sel=document.getElementById('household-select');sel.innerHTML=state.households.map(h=>`<option value="${core.esc(h.id)}" ${h.id===state.activeHousehold?'selected':''}>${core.esc(h.name)}</option>`).join('')+'<option value="__manage">Mis hogares…</option>';
-  const pages={inicio:homePage,habitos:()=>renderHabits(ctx),gym:()=>renderGym(ctx),mascotas:()=>renderPets(ctx),alimentos:()=>renderFoods(ctx),calendario:()=>renderCalendar(ctx),hogares:()=>renderHouseholds(ctx),datos:dataPage};
-  document.getElementById('main').innerHTML=pages[route]();document.title=`Wello · ${routes.find(r=>r[0]===route)?.[1]|| (route==='datos'?'Mis datos':'Mis hogares')}`;
-  document.getElementById('top-title').textContent=routes.find(r=>r[0]===route)?.[1]||(route==='datos'?'Mis datos':'Mis hogares');
+  const pages={inicio:homePage,habitos:()=>renderHabits(ctx),gym:()=>renderGym(ctx),mascotas:()=>renderPets(ctx),alimentos:()=>renderFoods(ctx),calendario:()=>renderCalendar(ctx),hogares:()=>renderHouseholds(ctx),tareas:()=>renderChores(ctx),datos:dataPage};
+  document.getElementById('main').innerHTML=pages[route]();document.title=`Wello · ${routes.find(r=>r[0]===route)?.[1]|| (route==='datos'?'Mis datos':route==='tareas'?'Tareas del hogar':'Mis hogares')}`;
+  document.getElementById('top-title').textContent=routes.find(r=>r[0]===route)?.[1]||(route==='datos'?'Mis datos':route==='tareas'?'Tareas del hogar':'Mis hogares');
 }
 function switchHome(id){if(!state.households.some(h=>h.id===id))return;const previous=state.activeHousehold;state.activeHousehold=id;if(!save()){state.activeHousehold=previous;render();return false;}delete view.petId;delete view.selectedPet;render();toast('Ahora estás en '+ctx.home().name);}
 ctx.action('nav',d=>navigate(d.route));ctx.action('modal-close',closeModal);ctx.action('home-habit',d=>toggleHabit(ctx,d.id));
